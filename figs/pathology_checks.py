@@ -5,9 +5,9 @@
     c–d  コホート全体の UMAP（Fig 3 と同じ座標）に、STAT6 免疫染色の記載がある patho2 症例を重ねる。c 補正なし / d 平行移動。
          背景は全スライドを薄灰（形は施設、Fig 3 と同じ）。STAT6 の記載がある髄膜腫 48 例（= 病理医が SFT を鑑別に挙げた髄膜腫）は
          組織型の色（Fig 3 の色。Fibrous / Atypical / Angiomatous / Microcystic / NOS、それ以外は濃灰にまとめる）の ■、
-         SFT STAT6 核陽性 20 例は黒の ■、STAT6 未施行の SFT 2 例は白い ◆、EBRAINS の SFT 32 枚は黒の○（縁だけ）で SFT の塊の位置を示す。
+         SFT STAT6 核陽性 20 例は黒の ■、STAT6 の記載が無い SFT 2 例は白い ◆、EBRAINS の SFT 32 枚は黒の○（縁だけ）で SFT の塊の位置を示す。
     e    距離差 d(髄膜腫重心) − d(SFT 重心)（EBRAINS の重心、> 0 で SFT 側）を STAT6 の状態の群ごとに、補正なし / 平行移動で箱ひげ ＋ 点。
-         群はレポート本文の読み（stat6_case.py の group_text）: SFT STAT6+ / SFT 未施行 / 髄膜腫 STAT6 記載あり / 記載なし。
+         群はレポート本文の読み（stat6_case.py の group_text）: SFT STAT6+ / SFT 記載なし（群のキーは SFT_untested のまま）/ 髄膜腫 STAT6 記載あり / 記載なし。
 
 入力: output_dir/umap/{original,centroid}/{coords,heldout_coords}.csv（umap_plot.py）、output_dir/stat6/cases.csv（stat6_case.py）、
       config の stat6.status_csv（症例ごとの STAT6 の状態。group_text を使う）
@@ -37,7 +37,7 @@ SUBTYPES = ["Fibrous meningioma", "Atypical meningioma", "Angiomatous meningioma
 OTHER_COLOR = "#555555"          # SUBTYPES 以外の STAT6 記載ありの髄膜腫（Metaplastic / Anaplastic / Meningothelial / Chordoid / Transitional / Secretory）
 BG_COLOR = "#DCDCDC"             # 背景（全スライド）
 # e: 群（group_text）と英語の表示名
-GROUPS = [("SFT_STAT6pos", "SFT\nSTAT6+"), ("SFT_untested", "SFT\nnot\ntested"),
+GROUPS = [("SFT_STAT6pos", "SFT\nSTAT6+"), ("SFT_untested", "SFT\nSTAT6 not\nrecorded"),
           ("Men_STAT6tested", "Meningioma\nSTAT6\nrecorded"), ("Men_untested", "Meningioma\nnot\nrecorded")]
 STRIP_MANY = 100                 # これより多い群は点を小さく薄く
 UMAP_MARGIN = 0.08               # c–d の軸の余白（SFT の塊が平行移動では右上の隅に来るので広めに）
@@ -166,7 +166,7 @@ def build(cfg: dict) -> plt.Figure:
     h2 = [Line2D([0], [0], marker=mkr, mfc="black", mec="black", ls="none", markersize=5,
                  label=f"SFT, STAT6+ ({SITE_DISPLAY.get(site, site)}, n = {n_pos})"),
           Line2D([0], [0], marker="D", mfc="white", mec="black", mew=0.8, ls="none", markersize=5,
-                 label=f"SFT, not tested ({SITE_DISPLAY.get(site, site)}, n = {n_unt})"),
+                 label=f"SFT, STAT6 not recorded ({SITE_DISPLAY.get(site, site)}, n = {n_unt})"),
           Line2D([0], [0], marker=src_mkr[ref], mfc="none", mec="black", mew=0.5, ls="none", markersize=5,
                  label=f"SFT ({SITE_DISPLAY.get(ref, ref)}, n = {n_ref_sft})"),
           Line2D([0], [0], marker="o", mfc=BG_COLOR, mec="none", ls="none", markersize=4,

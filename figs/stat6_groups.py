@@ -2,7 +2,7 @@
 
 patho2 の各スライドを EBRAINS の SFT / 髄膜腫の重心（最近傍重心法、nc.py と同じ）に当てたときの
 距離差 d(髄膜腫重心) − d(SFT 重心)（> 0 で SFT 側）を、STAT6 免疫染色の状態の群ごとにまとめる。
-群はレポート本文の読み（stat6_case.py の group_text = grouping "text"）: SFT STAT6 核陽性 / SFT 未施行 /
+群はレポート本文の読み（stat6_case.py の group_text = grouping "text"）: SFT STAT6 核陽性 / SFT 記載なし（群のキーは SFT_untested のまま）/
 髄膜腫 STAT6 記載あり / 髄膜腫 記載なし。条件は CONDITIONS_FIG3（補正なし / Macenko / GAN / ComBat / 平行移動）。
 
 入力: output_dir/stat6/summary.csv（stat6_case.py）
@@ -22,7 +22,7 @@ from utils.display import CONDITIONS_FIG3
 NAME = "stat6_groups"
 GROUPING = "text"   # レポート本文の読み（CSV 列の値 "archive" は否定の読み落としがあるので使わない。decisions.md 2026-10-22）
 GROUPS = [("SFT_STAT6pos", "SFT（STAT6 核陽性）"), ("SFT_STAT6neg", "SFT（STAT6 核陰性）"),
-          ("SFT_untested", "SFT（STAT6 未施行）"), ("Men_STAT6tested", "髄膜腫（STAT6 記載あり）"),
+          ("SFT_untested", "SFT（STAT6 記載なし）"), ("Men_STAT6tested", "髄膜腫（STAT6 記載あり）"),
           ("Men_untested", "髄膜腫（STAT6 記載なし）")]
 
 
@@ -53,8 +53,8 @@ def main() -> None:
     lines += ["", f": STAT6 免疫染色の状態別にみた {site_d} スライドの最近傍重心法の結果。"
               f"各セルは SFT に割り当てられた数 / 群の例数; 距離差 d(髄膜腫重心) − d(SFT 重心) の中央値 [IQR]"
               f"（重心は {ref_d} の SFT・髄膜腫の平均ベクトル。> 0 で SFT 側）。"
-              "群は病理レポート本文の STAT6 の記載から読んだもの（SFT の STAT6 核陽性 / 未施行、髄膜腫の STAT6 の記載あり / なし。"
-              "記載ありの髄膜腫 = 病理医が SFT を鑑別に挙げた髄膜腫）。"
+              "群は病理レポート本文の STAT6 の記載から読んだもの（SFT の STAT6 核陽性 / 記載なし、髄膜腫の STAT6 の記載あり / なし。"
+              "記載が無いことは未施行と同じではない。記載ありの髄膜腫はいずれも核陰性）。"
               "条件は補正なし、色正規化（Macenko）、GAN、ComBat、平行移動（いずれも patho2 → EBRAINS の向き）。 {#tbl:stat6_groups}"]
     path = table_path(cfg, NAME, ".md")
     path.write_text("\n".join(lines) + "\n")
