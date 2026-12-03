@@ -8,15 +8,15 @@
 
 - 構成・実行順: `README.md`
 - 原稿の置き場と約束: `paper1/README.md`
-- 図表の構成（Fig / Table ごとの主張・パネル・数値・状態）: `paper1/v1/figures.md`
-- 論文の骨組み（段落ごとの要素）: `paper1/v1/outline.md`
+- 図表の構成（Fig / Table ごとの主張・パネル・数値・状態）: `paper1/v2/figures.md`
+- 論文の骨組み（段落ごとの要素）: `paper1/v2/outline.md`
 - 解析の判断の記録（試したこと・数字・決めたこと）: `paper1/decisions.md`
 - `paper0/` は 2026-12-03 までの原稿と記録（凍結。v1〜v4、decisions.md）。
 - 別論文の種: `out/ideas/`
 
 ## データ
 
-- `data`・`out`・`paper0`・`paper1` は `~/Sync/Projects/Meningioma_SFT/{data,out,paper0,paper1}` への symlink（git 管理外、Syncthing 同期）。原稿は `paper1/`（1 本目: 髄膜腫と SFT。v1 は paper0/v3 の写し）。`paper0/` は 2026-12-03 までの原稿（凍結。それまでの `paper/` を改名）。図表の出力先は config の `paper.dir` / `paper.version`（既定 paper1 / v1）。
+- `data`・`out`・`paper0`・`paper1` は `~/Sync/Projects/Meningioma_SFT/{data,out,paper0,paper1}` への symlink（git 管理外、Syncthing 同期）。原稿は `paper1/`（1 本目: 髄膜腫と SFT。現行は v2。v1 は初版で比較のため残す）。`paper0/` は 2026-12-03 までの原稿（凍結。それまでの `paper/` を改名）。図表の出力先は config の `paper.dir` / `paper.version`（既定 paper1 / v2）。
 - 入力の original h5 は NFS（`/mnt/server42/個人用/山田/...`）への symlink。**NFS 上の既存ファイルは上書き・削除・リネームしない。** 新規作成が要るときは ken に確認。
 - 生成物（`centroid` / `gan` / `combat` / `affine_*` の h5、`out/`）は Sync 側の実体。
 - `config.yaml` は git 管理外。新しい設定キーは `config.example.yaml` にも足す。

@@ -11,7 +11,8 @@
 
 図表の並びは置き場 × 版ごとの登録表（REGISTRY）で持ち、config の paper.dir と paper.version から作るキー "{dir}/{version}" で選ぶ
 （2026-12-03 に原稿の置き場を分け直した。ken 決定）:
-    paper1/v1   1 本目（髄膜腫と SFT）。既定。並びは P1_V1_*（2026-12-03 に病理学的な発見を前にする並びに変えた。v3 の定数は共有しない）
+    paper1/v2   1 本目（髄膜腫と SFT）。既定。並びは P1_V2_*（v1 の並びに Table S4 = stat6_separation を足したもの。2026-12-03）
+    paper1/v1   1 本目の初版（比較のため残す）。並びは P1_V1_*（2026-12-03 に病理学的な発見を前にする並びに変えた。v3 の定数は共有しない）
     paper0/v3   2026-12-03 までの v3（凍結）。V3_*
     paper0/v4   同じく v4（腫瘍をまたぐ版、2 本目の出発点）。V4_*（paper0/v4/figures.md の先頭の仕様）
 paper0 は凍結なので、paper0 のキーで figs.all を回して上書きしない（登録が引けることだけを保つ）。
@@ -129,6 +130,21 @@ P1_V1_UNREGISTERED = [
     "umap_held_out",
 ]
 
+# ── paper1/v2（v1 の並び ＋ STAT6 を染めた集団の中での分離の表。筋は v1 のまま、2026-12-03）──────────────────────────────
+P1_V2_MAIN = list(P1_V1_MAIN)
+P1_V2_TABLES = list(P1_V1_TABLES)
+P1_V2_SUPP = list(P1_V1_SUPP)
+P1_V2_SUPP_TABLES = [
+    "performance",                    # Table S1 施設間の分類性能（SFT vs 髄膜腫、5 条件）
+    "knn_performance",                # Table S2 施設間の分類性能（スライド単位の k 近傍法）
+    "stat6_groups",                   # Table S3 STAT6 の状態の群 × 条件
+    "stat6_separation",               # Table S4 STAT6 を染めた集団の中での SFT 対 髄膜腫（AUC・感度・特異度・PPV・NPV）。v2 で追加
+    "method_comparison",              # Table S5 補正法の比較（全指標、6 条件）
+    "histotype_performance",          # Table S6 組織型分類の balanced accuracy・macro F1
+    "meanpool_comparison",            # Table S7 補正法の比較（平均プーリング）
+]
+P1_V2_UNREGISTERED = list(P1_V1_UNREGISTERED)
+
 REGISTRY = {
     "paper0/v3": {"MAIN": V3_MAIN, "TABLES": V3_TABLES, "SUPP": V3_SUPP, "SUPP_TABLES": V3_SUPP_TABLES, "SUPP_DATA": [],
                   "UNREGISTERED": V3_UNREGISTERED},
@@ -136,6 +152,8 @@ REGISTRY = {
                   "UNREGISTERED": V4_UNREGISTERED},
     "paper1/v1": {"MAIN": P1_V1_MAIN, "TABLES": P1_V1_TABLES, "SUPP": P1_V1_SUPP, "SUPP_TABLES": P1_V1_SUPP_TABLES, "SUPP_DATA": [],
                   "UNREGISTERED": P1_V1_UNREGISTERED},
+    "paper1/v2": {"MAIN": P1_V2_MAIN, "TABLES": P1_V2_TABLES, "SUPP": P1_V2_SUPP, "SUPP_TABLES": P1_V2_SUPP_TABLES, "SUPP_DATA": [],
+                  "UNREGISTERED": P1_V2_UNREGISTERED},
 }
 _paper = _load_config().get("paper", {}) or {}
 VERSION = f"{_Path(str(_paper.get('dir', 'paper1'))).name}/{_paper.get('version', 'v1')}"   # 登録表のキー（置き場/版）
