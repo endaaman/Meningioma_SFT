@@ -11,7 +11,7 @@
 
 図表の並びは置き場 × 版ごとの登録表（REGISTRY）で持ち、config の paper.dir と paper.version から作るキー "{dir}/{version}" で選ぶ
 （2026-12-03 に原稿の置き場を分け直した。ken 決定）:
-    paper1/v1   1 本目（髄膜腫と SFT）。既定。並びは P1_V1_*（paper0/v3 と同じ内容で始め、これから変える。v3 の定数は共有しない）
+    paper1/v1   1 本目（髄膜腫と SFT）。既定。並びは P1_V1_*（2026-12-03 に病理学的な発見を前にする並びに変えた。v3 の定数は共有しない）
     paper0/v3   2026-12-03 までの v3（凍結）。V3_*
     paper0/v4   同じく v4（腫瘍をまたぐ版、2 本目の出発点）。V4_*（paper0/v4/figures.md の先頭の仕様）
 paper0 は凍結なので、paper0 のキーで figs.all を回して上書きしない（登録が引けることだけを保つ）。
@@ -96,31 +96,33 @@ V4_UNREGISTERED: list[str] = []
 # ── paper1/v1（1 本目: 髄膜腫と SFT、2026-12-03〜）──────────────────────────────────────────────────────────────
 # paper0/v3 と同じ内容で始める（2026-12-03）。これから main 側で並びを変えるので、V3_* を共有せず別のリストにしておく
 P1_V1_MAIN = [
-    "design",               # Fig 1 研究デザイン（手描き）
-    "tissue",               # Fig 2 組織パッチと色の定量
-    "umap_harmonization",   # Fig 3 UMAP と指標（4 条件）
-    "shift_geometry",       # Fig 4 施設差の幾何
-    "subtype_structure",    # Fig 5 サブタイプ構造（樹形図 4 段）
-    "classification",       # Fig 6 施設間の分類性能（4 条件）
-    "pathology_checks",     # Fig 7 病理医の判断との対応（held-out 症例 ＋ STAT6）
+    # 2026-12-03 に並べ替え: 病理学的な発見（鑑別 → 病理医の判断 → サブタイプ）を前に、施設差と補正を後ろに。
+    # Brain Tumor Pathology の枠（図表は合わせて 6 点）に合わせ、本文の図は 5 枚 ＋ Table 1。研究デザイン（手描き、未作成）は本文に入れない。
+    "classification",       # Fig 1 施設間の分類性能（SFT vs 髄膜腫、4 条件）
+    "pathology_checks",     # Fig 2 病理医の判断との対応（除外した 1 患者 ＋ STAT6）
+    "subtype_structure",    # Fig 3 サブタイプ構造（樹形図 4 段）
+    "tissue",               # Fig 4 組織パッチと色の定量
+    "umap_harmonization",   # Fig 5 UMAP と指標（補正の比較）
 ]
 P1_V1_TABLES = [
     "cohort",               # Table 1 データセット
 ]
+# Supplementary（順 = 本文で最初に引く順）
 P1_V1_SUPP = [
-    "subtype_distance_heatmap",       # サブタイプ間距離のヒートマップ 4 枚
-    "sft_distance",                   # SFT からの距離
-    "site_axis_stain",                # 施設軸と染色の関係
-    "histotype",                      # 組織型（主要 5 クラス）の施設間分類の混同行列
-    "shift_sample_size",              # 平行移動のシフト推定に要る例数
+    "subtype_distance_heatmap",       # Fig S1 サブタイプ間距離のヒートマップ 4 枚
+    "sft_distance",                   # Fig S2 SFT からの距離
+    "shift_geometry",                 # Fig S3 施設のずれの向きと長さ（paper0/v3 では本文 Fig 4）
+    "histotype",                      # Fig S4 組織型（主要 5 クラス）の施設間分類の混同行列
+    "shift_sample_size",              # Fig S5 平行移動のずれの推定に要る例数
+    "site_axis_stain",                # Fig S6 施設のずれと染色の関係
 ]
 P1_V1_SUPP_TABLES = [
-    "meanpool_comparison",            # 補正法の比較（平均プーリング）
-    "knn_performance",                # 施設間の分類性能（スライド単位の k 近傍法）
-    "method_comparison",              # 補正法の比較（全指標、6 条件）
-    "performance",                    # 施設間の分類性能（SFT vs 髄膜腫、5 条件）
-    "histotype_performance",          # 組織型分類の balanced accuracy・macro F1
-    "stat6_groups",                   # STAT6 の状態の群 × 条件
+    "performance",                    # Table S1 施設間の分類性能（SFT vs 髄膜腫、5 条件）
+    "knn_performance",                # Table S2 施設間の分類性能（スライド単位の k 近傍法）
+    "stat6_groups",                   # Table S3 STAT6 の状態の群 × 条件
+    "method_comparison",              # Table S4 補正法の比較（全指標、6 条件）
+    "histotype_performance",          # Table S5 組織型分類の balanced accuracy・macro F1
+    "meanpool_comparison",            # Table S6 補正法の比較（平均プーリング）
 ]
 P1_V1_UNREGISTERED = [
     "meanpool_geometry",
