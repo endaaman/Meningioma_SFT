@@ -34,7 +34,7 @@ from PIL import Image
 from wsi_toolbox.utils.white import _count_low_range_pixels
 
 from utils.display import make_abbrev
-from utils.loader import load_config, paper_dir
+from utils.loader import load_config, paper_dir, slide_overrides
 
 
 WHITE_RGB_RANGE = 20  # wsi-toolbox の is_white_patch_ptp の既定（RGB の max−min がこれ未満を白画素）
@@ -57,12 +57,16 @@ def load_patients(cfg: dict, site: str) -> dict[str, str]:
         return {r["case_id"]: r["patient_id"] for r in csv.DictReader(f)}
 
 
-def load_wsi_index(cfg: dict, site: str) -> dict[str, str]:
-    """case_id → WSI パス（h5 にパッチ画素が無いときだけ使う）。"""
+def load_wsi_index(cfg: dict, site: str, overrides: bool = True) -> dict[str, str]:
+    """case_id → WSI パス（h5 にパッチ画素が無いときだけ使う）。採用スライドを差し替えた症例（config の slide_override.table）は
+    差し替え先のパスを返す（overrides=False で元の対応表のまま）。"""
     idx_cfg = cfg["paper_patches"]["wsi_index"][site]
     df = pd.read_csv(idx_cfg["csv"])
     if "path_col" in idx_cfg:
-        return dict(zip(df[idx_cfg["id_col"]], df[idx_cfg["path_col"]]))
+        index = dict(zip(df[idx_cfg["id_col"]], df[idx_cfg["path_col"]]))
+        if overrides:
+            index.update(slide_overrides(cfg, site))
+        return index
     # EBRAINS: {root}/{diagnosis}/{uuid}.ndpi、case_id は uuid の先頭 8 桁
     root = Path(idx_cfg["root"])
     df = df.dropna(subset=["diagnosis"])  # 対照（diagnosis 空欄）は WSI のディレクトリが無い

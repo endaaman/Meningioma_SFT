@@ -18,6 +18,7 @@
 
 - `data`・`out`・`paper0`・`paper1` は `~/Sync/Projects/Meningioma_SFT/{data,out,paper0,paper1}` への symlink（git 管理外、Syncthing 同期）。原稿は `paper1/`（1 本目: 髄膜腫と SFT。現行は v2。v1 は初版で比較のため残す）。`paper0/` は 2026-12-03 までの原稿（凍結。それまでの `paper/` を改名）。図表の出力先は config の `paper.dir` / `paper.version`（既定 paper1 / v2）。
 - 入力の original h5 は NFS（`/mnt/server42/個人用/山田/...`）への symlink。**NFS 上の既存ファイルは上書き・削除・リネームしない。** 新規作成が要るときは ken に確認。
+- **解析が読む院内の original は `data/patho2/embedding_cohort/`**（config の `embedding.patho2.original`）。`slide_override.py link` が張る symlink の集まりで、NFS の original h5（`data/patho2/embedding`）と、採用スライドを差し替えた症例の h5 を束ねる。差し替えの対応表は `data/patho2/slide_overrides.csv` の 1 か所（case_id, wsi_path, note）。差し替え先の h5（パッチ画素つき、数 GB）は `~/.local/share/meningioma_sft/slide_overrides/`（Sync の外）、埋め込みだけの写しが `data/patho2/slide_overrides/`。差し替えたら `slide_override.py` の docstring の順に作り直す。
 - 生成物（`centroid` / `gan` / `combat` / `affine_*` の h5、`out/`）は Sync 側の実体。
 - `config.yaml` は git 管理外。新しい設定キーは `config.example.yaml` にも足す。
 

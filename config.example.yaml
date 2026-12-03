@@ -23,7 +23,7 @@ embedding:
     gan:        path/to/gan/site_a            # gan.py が書き出す先
     tile_model: conch15_768                   # wsi-toolbox のモデル名（HDF5 キーのプレフィックス）
   site_b:
-    original:   path/to/site_b/embedding
+    original:   path/to/site_b/embedding          # 採用スライドを差し替えるときは slide_override.cohort_dir を指す
     centroid:   path/to/centroid/site_b
     combat:     path/to/combat/site_b         # combat.py が書き出す先
     combat_cov: path/to/combat_cov/site_b     # combat.py --covariates subtype が書き出す先
@@ -329,6 +329,18 @@ stat6:
   site:       patho2                                   # STAT6 の情報がある施設（補正される側）
   source:     /mnt/server42/AI/Datasets/Meningioma_SFT/__archive/all_cases_updated_n1721.csv   # 読み取り専用（NFS）。case_id, stat6_nuclear, stat6_cytoplasmic, vlm_class, original_diagnosis, findings
   status_csv: data/patho2/stat6_status.csv             # 書き出す先（Sync 側）。コホート（label.patho2.subtype）の症例だけ
+
+# ---- slide_override.py（コホートの採用スライドの差し替え。対応表は table の 1 か所。入力の置き場（source_dir）には書かない。使わなければ節ごと省く）----
+slide_override:
+  site:       site_b
+  table:      path/to/site_b/slide_overrides.csv   # case_id, wsi_path, note（差し替える症例だけ）
+  source_dir: path/to/site_b/embedding             # 元の original h5（読むだけ）
+  cohort_dir: path/to/site_b/embedding_cohort      # 解析が読む original（symlink の集まり）。差し替えるときは embedding.site_b.original をここへ向ける
+  h5_dir:     ~/.local/share/meningioma_sft/slide_overrides   # 差し替え先の original h5（パッチ画素と GAN パッチを含む、数 GB）
+  slim_dir:   path/to/site_b/slide_overrides       # 埋め込みだけの写し（h5_dir の実体が無いマシンではこちらへ向ける）
+  gan_code:       path/to/wsi_gan                  # https://github.com/S-murakami1/wsi_gan（generator.py の ResidualGenerator）
+  gan_checkpoint: path/to/wsi_gan/checkpoint.pt    # 既存の cache/{size}/gan/patches を再現する重み
+  gan_generator:  G_yx                             # 同、向き（build が既存の h5 で毎回確かめる）
 
 # ---- 出力 ----
 output_dir: ./output

@@ -78,3 +78,23 @@ def load_data(cfg: dict, dir_key: str, aggregator: str = "titan") -> pd.DataFram
     if not frames:
         return pd.DataFrame()
     return pd.concat(frames, ignore_index=True)
+
+
+def slide_override_table(cfg: dict) -> pd.DataFrame:
+    """採用スライドの差し替えの対応表（config の slide_override.table、Sync 側の CSV: case_id, wsi_path, note）。
+    設定や表が無ければ空。差し替え先の h5 を作って解析に通すのは slide_override.py。"""
+    so = cfg.get("slide_override") or {}
+    path = Path(so.get("table", ""))
+    if not so or not path.is_file():
+        return pd.DataFrame(columns=["case_id", "wsi_path", "note"])
+    return pd.read_csv(path, dtype=str)
+
+
+def slide_overrides(cfg: dict, site: str) -> dict[str, str]:
+    """case_id → 差し替え先の WSI パス（その施設に差し替えが無ければ空）。"""
+    so = cfg.get("slide_override") or {}
+    if so.get("site") != site:
+        return {}
+    tab = slide_override_table(cfg)
+    return dict(zip(tab["case_id"], tab["wsi_path"]))
+

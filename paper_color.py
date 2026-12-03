@@ -16,9 +16,12 @@
 
 Usage:
     uv run python paper_color.py
+    uv run python paper_color.py --cases <case_id> ...   # その症例だけ計算し直して既存の slide_color.csv の行を置き換える
+                                                          # （値はスライドごとに独立。採用スライドを差し替えたとき = slide_override.py）
 """
 from __future__ import annotations
 
+import argparse
 import zlib
 from pathlib import Path
 
@@ -76,7 +79,21 @@ def sample_indices(h5_path: Path, tile_model: str, case_id: str, n: int, seed: i
     return sorted(rng.choice(total, size=min(n, total), replace=False).tolist())
 
 
+def replace_rows(old: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
+    """old の (group, case_id) が new にある行を new の値に置き換える（行の順・列の順は old のまま）。"""
+    key = ["group", "case_id"]
+    o, n = old.set_index(key), new.set_index(key)
+    if not n.index.isin(o.index).all():
+        raise SystemExit("既存の slide_color.csv に無い (group, case_id) がある")
+    o.loc[n.index, n.columns] = n
+    return o.reset_index()[list(old.columns)]
+
+
 def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--cases", nargs="*", default=None, help="この症例だけ計算し直して既存の CSV の行を置き換える")
+    args = ap.parse_args()
+    only = set(args.cases) if args.cases else None
     cfg = load_config()
     pc = cfg["paper_color"]
     n, stride, thr, seed = pc.get("n_patches", 32), pc.get("stride", 4), pc.get("white_thr", 220), pc.get("seed", 42)
@@ -92,7 +109,7 @@ def main() -> None:
         emb_dir = Path(cfg["embedding"][s]["original"])
         tile_model = cfg["embedding"][s]["tile_model"]
         wsi_index = load_wsi_index(cfg, s)
-        cases = [c for c in load_subtypes(cfg, s).index if (emb_dir / f"{c}.h5").exists()]
+        cases = [c for c in load_subtypes(cfg, s).index if (emb_dir / f"{c}.h5").exists() and (only is None or c in only)]
         for j, c in enumerate(cases):
             h5_path = emb_dir / f"{c}.h5"
             idx = sample_indices(h5_path, tile_model, c, n, seed)
@@ -104,6 +121,9 @@ def main() -> None:
             if (j + 1) % 100 == 0:
                 print(f"  {s}: {j + 1}/{len(cases)}")
     df = pd.DataFrame(rows)
+    if only is not None:
+        df = replace_rows(pd.read_csv(out_dir / "slide_color.csv"), df)
+        print(f"  replaced {len(rows)} rows for {sorted(only)}")
     df.to_csv(out_dir / "slide_color.csv", index=False)
 
     groups = [reference, gan_site, f"{gan_site} (GAN)"]

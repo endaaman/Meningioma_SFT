@@ -1,6 +1,6 @@
 """figs.misassigned_cases — SFT 対 髄膜腫で診断と反対側に割り当てられた院内の症例の組織像。
 
-行 = 症例（髄膜腫側に割り当てられた SFT、SFT 側に割り当てられた髄膜腫、比べる相手として正しく割り当てられた SFT）。
+行 = 症例（髄膜腫側に割り当てられた SFT（あれば）、SFT 側に割り当てられた髄膜腫、比べる相手として正しく割り当てられた SFT）。
 各行は左に弱拡大（スライド全体のサムネイルを、白でない範囲に切り出したもの。選んだパッチの位置を番号つきの四角で示す）、
 右に強拡大のパッチ。症例・割り当て・距離の差・パッチの候補はすべて misassigned_cases.py の出力で、ここでは並べるだけ。
 パッチは候補（スライドのパッチ埋め込みの平均に近い順、互いに離れたもの）の順位番号 PICK で選ぶ。差し替えは PICK を書き換えるだけでよい
@@ -25,10 +25,17 @@ from figs.common import FONT, config, out_root, save
 
 NAME = "misassigned_cases"
 
-# 行の順（role, order）と、各行で使う候補の順位（左から）。差し替えはここを書き換える
-ROWS = [("missed_sft", 1), ("sft_side_meningioma", 1), ("sft_side_meningioma", 2), ("sft_side_meningioma", 3),
-        ("reference_sft", 1)]
-PICK = {key: [1, 2, 3, 4] for key in ROWS}
+# 行は misassigned_cases.py の cases.csv にある症例を ROLE_ORDER の順に全部（その役の症例が無ければ行も無い）。
+# 各行で使う候補の順位（左から）は PICK_DEFAULT、行ごとの差し替えは PICK に (role, order): [順位, …] を書く
+ROLE_ORDER = ["missed_sft", "sft_side_meningioma", "reference_sft"]
+PICK_DEFAULT = [1, 2, 3, 4]
+PICK: dict[tuple[str, int], list[int]] = {}
+
+
+def rows(cases: pd.DataFrame) -> list[tuple[str, int]]:
+    """図の行（role, order）。cases は cases.csv（列 role, order）。パネル記号はこの並びの a, b, c, …"""
+    c = cases.reset_index() if "role" not in cases.columns else cases
+    return [(r.role, int(r.order)) for role in ROLE_ORDER for r in c[c["role"] == role].sort_values("order").itertuples()]
 
 THUMB_BAR_MM = 2      # 弱拡大のスケールバー
 PATCH_BAR_UM = 100    # 強拡大のスケールバー
@@ -57,7 +64,8 @@ def main() -> None:
     cases = pd.read_csv(root / "cases.csv").set_index(["role", "order"])
     cand = pd.read_csv(root / "candidates.csv").set_index(["case_id", "rank"])
 
-    n_patch = len(next(iter(PICK.values())))
+    ROWS = rows(cases)
+    n_patch = len(PICK_DEFAULT)
     patch_in, thumb_in, title_in = 1.22, 2.25, 0.24   # inch
     width = thumb_in + patch_in * n_patch + 0.25
     row_in = patch_in + title_in
@@ -68,7 +76,7 @@ def main() -> None:
 
     for i, key in enumerate(ROWS):
         r = cases.loc[key]
-        picks = [cand.loc[(r.case_id, k)] for k in PICK[key]]
+        picks = [cand.loc[(r.case_id, k)] for k in PICK.get(key, PICK_DEFAULT)]
         ps = r.patch_size
 
         # 弱拡大: サムネイルのうち白でない範囲（RGB の max − min > 25 の画素の 0.5〜99.5 パーセンタイル ＋ 余白）に切り出す

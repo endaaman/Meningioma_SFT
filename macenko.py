@@ -330,8 +330,9 @@ def preview(cfg: dict, out_dir: Path, n_slides: int = 4, n_per: int = 6) -> None
     print(f"[preview] saved: {path}")
 
 
-def color(cfg: dict, out_dir: Path) -> None:
-    """正規化後の patho2 の平均色（paper_color.py と同じ定義）。GAN と同じくらい色が揃うかの定量。"""
+def color(cfg: dict, out_dir: Path, only: set[str] | None = None) -> None:
+    """正規化後の patho2 の平均色（paper_color.py と同じ定義）。GAN と同じくらい色が揃うかの定量。
+    only を渡すと、その症例だけ計算し直して既存の slide_color.csv の行を置き換える（値はスライドごとに独立）。"""
     import matplotlib.pyplot as plt
     import pandas as pd
     from paper_color import sample_indices, slide_color
@@ -347,7 +348,7 @@ def color(cfg: dict, out_dir: Path) -> None:
     reference: str = cfg["reference"]
     other = next(s for s in cfg["embedding"] if s != reference)
     emb_dir, tile_model = Path(cfg["embedding"][other]["original"]), cfg["embedding"][other]["tile_model"]
-    files = sorted(emb_dir.glob("*.h5"))
+    files = [p for p in sorted(emb_dir.glob("*.h5")) if only is None or p.stem in only]
     rows, t0 = [], time.time()
     for j, p in enumerate(files):
         idx = sample_indices(p, tile_model, p.stem, n, seed)
@@ -359,6 +360,10 @@ def color(cfg: dict, out_dir: Path) -> None:
         if (j + 1) % 100 == 0:
             print(f"  {j + 1}/{len(files)}  ({time.time() - t0:.0f}s)")
     df = pd.DataFrame(rows)
+    if only is not None:
+        from paper_color import replace_rows
+        df = replace_rows(pd.read_csv(out_dir / "slide_color.csv"), df)
+        print(f"  replaced {len(rows)} rows for {sorted(only)}")
     df.to_csv(out_dir / "slide_color.csv", index=False)
 
     base = paper_dir(cfg) / "color" / "slide_color.csv"
@@ -435,6 +440,7 @@ def color_distance(cfg: dict, out_dir: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["fit", "run", "preview", "color", "colordist", "all"])
+    ap.add_argument("--cases", nargs="*", default=None, help="color: この症例だけ計算し直して既存の slide_color.csv の行を置き換える")
     args = ap.parse_args()
     cfg = load_config()
     out_dir = Path(cfg["output_dir"]) / "macenko"
@@ -446,7 +452,7 @@ def main() -> None:
     if args.cmd in ("run", "all"):
         run(cfg, out_dir)
     if args.cmd == "color":
-        color(cfg, out_dir)
+        color(cfg, out_dir, set(args.cases) if args.cases else None)
     if args.cmd in ("color", "colordist"):
         color_distance(cfg, out_dir)
 

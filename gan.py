@@ -69,7 +69,15 @@ def _load_model(tile_model: str, device: str):
     model = preset.create_model().to(device, memory_format=torch.channels_last).eval()
     mean = torch.tensor(preset.norm_mean).view(1, 3, 1, 1).to(device)
     std = torch.tensor(preset.norm_std).view(1, 3, 1, 1).to(device)
-    return model, preset.extract_fn, mean, std
+    extract_fn = getattr(preset, "extract_fn", None)
+    outputs = list(getattr(preset, "default_outputs", None) or [])
+    heads = getattr(preset, "heads", None) or {}
+    if extract_fn is None and len(outputs) == 1 and outputs[0] in heads:
+        # wsi-toolbox 0.7.0: 出力は token 列に当てる head（旧名 conch15_768 の既定の出力は proj = attn-pool 射影 768 次元、TITAN の入力）。
+        # extract_fn が無いまま forward_features の CLS を取ると 1024 次元の cls になり、既存の {tile_model}/features（768 次元）と合わない
+        head_fn = heads[outputs[0]].fn
+        extract_fn = lambda m, x: head_fn(m, m.forward_features(x))   # noqa: E731
+    return model, extract_fn, mean, std
 
 
 def run(cfg: dict) -> None:

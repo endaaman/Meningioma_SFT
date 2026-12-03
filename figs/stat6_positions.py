@@ -2,12 +2,12 @@
 
     a–b  コホート全体の UMAP に、STAT6 免疫染色の記載がある院内の症例を重ねる（a 補正なし / b 平行移動）。描画は pathology_checks._stat6_umap。
     c    距離の差 d(髄膜腫の平均) − d(SFT の平均)（EBRAINS の平均、> 0 で SFT 側）を STAT6 の状態の群ごとに（pathology_checks._margins）。
-         補正なしの側に、診断と反対側に割り当てられた院内の 4 例（misassigned_cases の図の a–d）の位置を、その図のパネル記号で示す
+         補正なしの側に、診断と反対側に割り当てられた院内の症例（misassigned_cases の図の行）の位置を、その図のパネル記号で示す
          （症例番号は出さない）。
 除外した EBRAINS の 1 患者のパネル（pathology_checks の a–b）は Supplementary の図（figs/excluded_patient.py）に分けた（2026-12-03）。
 
 入力: pathology_checks と同じ（output_dir/umap/{original,centroid}/coords.csv、output_dir/stat6/cases.csv、config の stat6.status_csv）、
-      output_dir/misassigned_cases/cases.csv（印を付ける 4 例）
+      output_dir/misassigned_cases/cases.csv（印を付ける症例）
 出力: fig/{fig n}_stat6_positions.{png,pdf}（番号は figs/__init__.py）
 
 Usage:
@@ -22,16 +22,18 @@ from matplotlib.lines import Line2D
 
 from figs import MAIN, label
 from figs.common import FONT, SITE_DISPLAY, config, out_root, panel, save, src_markers
+from figs.misassigned_cases import rows as misassigned_rows
 from figs.pathology_checks import BG_COLOR, GROUPS, OTHER_COLOR, SUBTYPES, _load, _margins, _stat6_umap
 from figs.umap_held_out import TITLES, VARIANTS
 from utils.display import shorten, subtype_color_map
 
 NAME = "stat6_positions"
-# c に印を付ける症例（misassigned_cases.py の role, order）と、その図でのパネル記号
-MARKED = [("missed_sft", 1, "a"), ("sft_side_meningioma", 1, "b"), ("sft_side_meningioma", 2, "c"), ("sft_side_meningioma", 3, "d")]
+# c に印を付けるのは、misassigned_cases の図の行のうち診断と反対側に割り当てられた症例（role が MARK_ROLES）。記号はその図のパネル記号
+MARK_ROLES = ("missed_sft", "sft_side_meningioma")
 MARK_X = -0.2          # _margins の補正なしの箱の位置（群の番号 + この値）
-LABEL_DX = {"a": 0.0, "b": 0.34, "c": 0.34, "d": -0.42}   # 記号を置く向き（群の中心から）
-LABEL_DY = {"a": -1.2, "b": 0.0, "c": 0.9, "d": 0.9}
+LABEL_OFFSET = {("missed_sft", 1): (0.0, -1.2), ("sft_side_meningioma", 1): (0.34, 0.0),   # 記号を置く向き（群の中心から dx, dy）
+                ("sft_side_meningioma", 2): (0.34, 0.9), ("sft_side_meningioma", 3): (-0.42, 0.9)}
+LABEL_OFFSET_DEFAULT = (0.34, 0.0)
 
 
 def _mark(ax: plt.Axes, cfg: dict, cases: pd.DataFrame) -> str | None:
@@ -39,15 +41,18 @@ def _mark(ax: plt.Axes, cfg: dict, cases: pd.DataFrame) -> str | None:
     path = out_root(cfg) / "misassigned_cases" / "cases.csv"
     if "misassigned_cases" not in MAIN or not path.exists():
         return None
-    mis = pd.read_csv(path, dtype={"case_id": str}).set_index(["role", "order"])
+    mis = pd.read_csv(path, dtype={"case_id": str})
+    marked = [(role, order, "abcdefgh"[i]) for i, (role, order) in enumerate(misassigned_rows(mis)) if role in MARK_ROLES]
+    mis = mis.set_index(["role", "order"])
     orig = cases[cases["condition"] == "original"].set_index("case_id")
     groups = [g for g, _ in GROUPS if (cases["group_text"] == g).any()]
     fig_no = label("misassigned_cases").split()[-1]
-    for role, order, letter in MARKED:
+    for role, order, letter in marked:
         r = orig.loc[mis.loc[(role, order), "case_id"]]
         x, y = groups.index(r["group_text"]) + MARK_X, r["margin"]
+        dx, dy = LABEL_OFFSET.get((role, order), LABEL_OFFSET_DEFAULT)
         ax.scatter([x], [y], s=26, facecolors="none", edgecolors="black", linewidths=0.9, zorder=6)
-        ax.annotate(f"{fig_no}{letter}", (x, y), xytext=(x + LABEL_DX[letter], y + LABEL_DY[letter]), fontsize=FONT - 2, ha="center", va="center",
+        ax.annotate(f"{fig_no}{letter}", (x, y), xytext=(x + dx, y + dy), fontsize=FONT - 2, ha="center", va="center",
                     arrowprops=dict(arrowstyle="-", color="black", lw=0.5, shrinkA=1, shrinkB=3), zorder=7)
     return label("misassigned_cases")
 
