@@ -1,0 +1,118 @@
+"""figs.misassigned_cases — SFT 対 髄膜腫で診断と反対側に割り当てられた院内の症例の組織像。
+
+行 = 症例（髄膜腫側に割り当てられた SFT、SFT 側に割り当てられた髄膜腫、比べる相手として正しく割り当てられた SFT）。
+各行は左に弱拡大（スライド全体のサムネイルを、白でない範囲に切り出したもの。選んだパッチの位置を番号つきの四角で示す）、
+右に強拡大のパッチ。症例・割り当て・距離の差・パッチの候補はすべて misassigned_cases.py の出力で、ここでは並べるだけ。
+パッチは候補（スライドのパッチ埋め込みの平均に近い順、互いに離れたもの）の順位番号 PICK で選ぶ。差し替えは PICK を書き換えるだけでよい
+（候補の一覧は {paper.dir}/{version}/patch_candidates_misassigned/）。症例番号は図に出さない。
+
+入力: output_dir/misassigned_cases/{cases.csv, candidates.csv, patches/{case}/rank{k}.png, thumbnails/{case}.png}
+出力: fig/{番号}_misassigned_cases.{png,pdf}
+
+Usage:
+    uv run python -m figs.misassigned_cases
+"""
+from __future__ import annotations
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib.gridspec import GridSpec
+from PIL import Image
+
+from figs import label
+from figs.common import FONT, config, out_root, save
+
+NAME = "misassigned_cases"
+
+# 行の順（role, order）と、各行で使う候補の順位（左から）。差し替えはここを書き換える
+ROWS = [("missed_sft", 1), ("sft_side_meningioma", 1), ("sft_side_meningioma", 2), ("sft_side_meningioma", 3),
+        ("reference_sft", 1)]
+PICK = {key: [1, 2, 3, 4] for key in ROWS}
+
+THUMB_BAR_MM = 2      # 弱拡大のスケールバー
+PATCH_BAR_UM = 100    # 強拡大のスケールバー
+MARGIN_PATCHES = 1.0  # 弱拡大を切り出すときの余白（パッチの辺の長さを 1 として）
+
+
+def _title(r: pd.Series) -> str:
+    dx = "SFT" if r.diagnosis == "SFT" else r.subtype
+    grade = f", CNS WHO grade {int(r.grade)}" if pd.notna(r.grade) else ""
+    side = "the SFT side" if r.assigned == "SFT" else "the meningioma side"
+    verdict = "assigned to" if r.assigned != r.diagnosis else "correctly assigned to"
+    diff = f"{r.margin:+.2f}".replace("-", "−")
+    return f"{dx}{grade}; STAT6 {r.stat6} — {verdict} {side} (distance difference {diff})"
+
+
+def _bar(ax: plt.Axes, x0: float, y0: float, length: float, text: str, dy: float, color: str) -> None:
+    ax.plot([x0, x0 + length], [y0, y0], color=color, lw=2.2, solid_capstyle="butt")
+    ax.text(x0 + length / 2, y0 - dy, text, color=color, ha="center", va="bottom", fontsize=FONT - 2, fontweight="bold",
+            bbox=dict(boxstyle="round,pad=0.08", fc="white", ec="none", alpha=0.7) if color == "black" else None)
+
+
+def main() -> None:
+    print(f"[{label(NAME)}] {NAME}")
+    cfg = config()
+    root = out_root(cfg) / "misassigned_cases"
+    cases = pd.read_csv(root / "cases.csv").set_index(["role", "order"])
+    cand = pd.read_csv(root / "candidates.csv").set_index(["case_id", "rank"])
+
+    n_patch = len(next(iter(PICK.values())))
+    patch_in, thumb_in, title_in = 1.22, 2.25, 0.24   # inch
+    width = thumb_in + patch_in * n_patch + 0.25
+    row_in = patch_in + title_in
+    height = row_in * len(ROWS) + 0.1
+    fig = plt.figure(figsize=(width, height))
+    gs = GridSpec(len(ROWS), n_patch + 1, figure=fig, left=0.035, right=0.995, top=1 - title_in / height, bottom=0.005,
+                  width_ratios=[thumb_in] + [patch_in] * n_patch, wspace=0.03, hspace=title_in / patch_in)
+
+    for i, key in enumerate(ROWS):
+        r = cases.loc[key]
+        picks = [cand.loc[(r.case_id, k)] for k in PICK[key]]
+        ps = r.patch_size
+
+        # 弱拡大: サムネイルのうち白でない範囲（RGB の max − min > 25 の画素の 0.5〜99.5 パーセンタイル ＋ 余白）に切り出す
+        thumb = np.asarray(Image.open(root / "thumbnails" / f"{r.case_id}.png").convert("RGB"))
+        nonwhite = (thumb.max(axis=2).astype(int) - thumb.min(axis=2).astype(int)) > 25
+        ys, xs = np.where(nonwhite)
+        m = MARGIN_PATCHES * ps * r.thumb_scale
+        x0, x1 = max(0, np.percentile(xs, 0.5) - m), min(thumb.shape[1], np.percentile(xs, 99.5) + m)
+        y0, y1 = max(0, np.percentile(ys, 0.5) - m), min(thumb.shape[0], np.percentile(ys, 99.5) + m)
+        ax = fig.add_subplot(gs[i, 0])
+        ax.imshow(thumb)
+        ax.set_xlim(x0, x1); ax.set_ylim(y1, y0)
+        ax.set_aspect("equal", adjustable="box"); ax.set_anchor("C")
+        ax.set_xticks([]); ax.set_yticks([])
+        for s in ax.spines.values():
+            s.set_linewidth(0.4)
+        side = ps * r.thumb_scale
+        for k, p in enumerate(picks, 1):
+            px, py = p.x * r.thumb_scale, p.y * r.thumb_scale
+            ax.add_patch(plt.Rectangle((px - side, py - side), side * 3, side * 3, fill=False, ec="black", lw=0.9))
+            ax.annotate(str(k), (px + side / 2, py - side), xytext=(0, 1.5), textcoords="offset points", ha="center", va="bottom",
+                        fontsize=FONT - 1, fontweight="bold", color="black",
+                        bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none", alpha=0.75))
+        bar = THUMB_BAR_MM * 1000 / r.wsi_mpp * r.thumb_scale
+        _bar(ax, x0 + (x1 - x0) * 0.04, y1 - (y1 - y0) * 0.06, bar, f"{THUMB_BAR_MM} mm", (y1 - y0) * 0.02, "black")
+        # 行の見出し（パネル記号 ＋ 事実だけ）
+        pos = ax.get_subplotspec().get_position(fig)
+        fig.text(0.0, pos.y1 + 0.04 / height, "abcdefgh"[i], fontsize=FONT + 3, fontweight="bold", va="bottom")
+        fig.text(0.035, pos.y1 + 0.05 / height, _title(r), fontsize=FONT - 0.5, va="bottom")
+
+        for j, p in enumerate(picks):
+            img = np.asarray(Image.open(root / "patches" / r.case_id / f"rank{int(p.name[1])}.png").convert("RGB"))
+            axp = fig.add_subplot(gs[i, j + 1])
+            axp.imshow(img)
+            axp.set_xticks([]); axp.set_yticks([])
+            for s in axp.spines.values():
+                s.set_linewidth(0.4)
+            axp.text(0.04, 0.96, str(j + 1), transform=axp.transAxes, ha="left", va="top", fontsize=FONT - 1, fontweight="bold",
+                     bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.8))
+            if j == 0:
+                n = img.shape[0]
+                _bar(axp, n * 0.06, n * 0.93, PATCH_BAR_UM / r.patch_mpp, f"{PATCH_BAR_UM} µm", n * 0.03, "white")
+    save(fig, cfg, NAME)
+
+
+if __name__ == "__main__":
+    main()

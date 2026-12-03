@@ -11,7 +11,8 @@
 
 図表の並びは置き場 × 版ごとの登録表（REGISTRY）で持ち、config の paper.dir と paper.version から作るキー "{dir}/{version}" で選ぶ
 （2026-12-03 に原稿の置き場を分け直した。ken 決定）:
-    paper1/v2   1 本目（髄膜腫と SFT）。既定。並びは P1_V2_*（v1 の並びに Table S4 = stat6_separation を足したもの。2026-12-03）
+    paper1/v2   1 本目（髄膜腫と SFT）。既定。並びは P1_V2_*（v1 の並びに Table S4 = stat6_separation と Fig 2 = misassigned_cases を足し、
+                tissue と umap_harmonization を Supplementary へ移したもの。2026-12-03）
     paper1/v1   1 本目の初版（比較のため残す）。並びは P1_V1_*（2026-12-03 に病理学的な発見を前にする並びに変えた。v3 の定数は共有しない）
     paper0/v3   2026-12-03 までの v3（凍結）。V3_*
     paper0/v4   同じく v4（腫瘍をまたぐ版、2 本目の出発点）。V4_*（paper0/v4/figures.md の先頭の仕様）
@@ -130,10 +131,27 @@ P1_V1_UNREGISTERED = [
     "umap_held_out",
 ]
 
-# ── paper1/v2（v1 の並び ＋ STAT6 を染めた集団の中での分離の表。筋は v1 のまま、2026-12-03）──────────────────────────────
-P1_V2_MAIN = list(P1_V1_MAIN)
+# ── paper1/v2（筋は v1 のまま、2026-12-03）──────────────────────────────────────────────────────────────────────────
+# 2026-12-03（ken の OK）: 誤判定例の組織像を本文の図に入れ、組織像と色（tissue）と補正の比較（umap_harmonization）を Supplementary へ移した。
+# 本文の図表は 5 点（Table 1 ＋ Fig 1〜4）。Brain Tumor Pathology の枠（6,400 語、図表 1 点 ≒ 400 語）に合わせるため。
+P1_V2_MAIN = [
+    "classification",       # Fig 1 施設間の分類性能（SFT vs 髄膜腫、4 条件）
+    "misassigned_cases",    # Fig 2 診断と反対側に割り当てられた院内の症例の組織像（misassigned_cases.py。v2 で追加）
+    "pathology_checks",     # Fig 3 病理医の判断との対応（除外した 1 患者 ＋ STAT6）
+    "subtype_structure",    # Fig 4 サブタイプ構造（樹形図 4 段）
+]
 P1_V2_TABLES = list(P1_V1_TABLES)
-P1_V2_SUPP = list(P1_V1_SUPP)
+# Supplementary（順 = 本文で最初に引く順）
+P1_V2_SUPP = [
+    "subtype_distance_heatmap",       # Fig S1 サブタイプ間距離のヒートマップ 4 枚
+    "sft_distance",                   # Fig S2 SFT からの距離
+    "tissue",                         # Fig S3 組織パッチと色の定量（v1 では本文 Fig 4）
+    "umap_harmonization",             # Fig S4 UMAP と指標（補正の比較。v1 では本文 Fig 5）
+    "shift_geometry",                 # Fig S5 施設のずれの向きと長さ
+    "histotype",                      # Fig S6 組織型（主要 5 クラス）の施設間分類の混同行列
+    "shift_sample_size",              # Fig S7 平行移動のずれの推定に要る例数
+    "site_axis_stain",                # Fig S8 施設のずれと染色の関係
+]
 P1_V2_SUPP_TABLES = [
     "performance",                    # Table S1 施設間の分類性能（SFT vs 髄膜腫、5 条件）
     "knn_performance",                # Table S2 施設間の分類性能（スライド単位の k 近傍法）
