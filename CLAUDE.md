@@ -25,7 +25,7 @@
 
 - **評価は最近傍重心法（`nc.py`、訓練不要）に統一。** 線形プローブ（`lp.py`）は参考扱い（数字は decisions.md）。
 - 補正の表示名とコード上の名前: 平行移動 = `centroid`、相似変換 = `affine_free`（正しい倍率・参考 = `affine_oracle`）、ComBat = `combat`、GAN = `gan`、色正規化（Macenko）= `macenko`。**表示名は `utils/display.py` の 1 か所**、コード上の名前・出力パスは変えない。
-- 条件の集合と並び: `utils/display.py` の `CONDITIONS_FULL`（補正なし → GAN → ComBat → 平行移動。Fig 5・6・S1）、`CONDITIONS_FIG3`（FULL ＋ Macenko、Fig 3 だけ。並びは 補正なし → Macenko → GAN → ComBat → 平行移動）、`CONDITIONS_CORE`、Supplementary 用は `CONDITIONS_SUPP*`（FIG3 に相似変換を足す）。Macenko は Fig 2b の色の分布にも 4 群目として出す。
+- 条件の集合と並び: `utils/display.py` の `CONDITIONS_FULL`（補正なし → GAN → ComBat → 平行移動。樹形図・分類など）、`CONDITIONS_FIG3`（FULL ＋ Macenko、UMAP と補正の比較の図だけ。並びは 補正なし → Macenko → GAN → ComBat → 平行移動）、`CONDITIONS_CORE`、Supplementary 用は `CONDITIONS_SUPP*`（FIG3 に相似変換を足す）。Macenko は組織像と色の図の色の分布にも 4 群目として出す。図の番号は版ごとに変わるので、`figs/__init__.py` の登録表と各版の `figures.md` を見る。
 - 画像レベルの補正は 2 つ（GAN・Macenko）とも patho2 → EBRAINS の向きだけ。Macenko の目標は EBRAINS 全スライドから推定した 1 組（`out/macenko/target.npz`）で、スライドごとには合わせない。
 - スライドエンコーダは TITAN のみ。集約器の対照として CONCH パッチ埋め込みの単純平均（`meanpool.py`、`data/{site}/meanpool/{variant}/`、`load_data(..., aggregator="mean")`）を Supplementary Table S4 だけに出す（幾何の数値は Results 本文）。本文の図表は TITAN。
 - 施設 `ebrains` が基準（reference、補正しない側）。GAN は patho2 → EBRAINS の向きだけを使う（元コード: https://github.com/S-murakami1/wsi_gan、その設定のまま）。
