@@ -41,6 +41,7 @@ held_out_case.py     # コホートから除外した held-out スライド（�
 stat6_case.py        # patho2 を STAT6 免疫染色の状態（レポート由来、config の stat6.source）で分けた記述統計: 両施設の SFT / 髄膜腫の重心への距離と割り当て、STAT6 を染めた髄膜腫 vs 染めていない髄膜腫（out/stat6/、data/patho2/stat6_status.csv）
 stat6_within_stained.py  # STAT6 を染めた症例（SFT 核陽性 対 記載のある髄膜腫）の中での分離: AUC・感度・特異度・PPV・NPV、STAT6 記載あり対なしの AUC（全体・サブタイプ層別）。out/stat6/cases.csv を読むだけ（out/stat6_within_stained/）
 misassigned_cases.py     # SFT 対 髄膜腫で診断と反対側に割り当てられた院内の症例の弱拡大と代表パッチ（規則で選ぶ）、SFT 側に入った髄膜腫のサブタイプ別の数。割り当ては既存の出力のまま（out/misassigned_cases/、{paper}/patch_candidates_misassigned/）
+robustness_checks.py     # 査読で求められた確認（既存の埋め込みとラベルだけ）: 倍率での層別、Anaplastic 対 ほかの髄膜腫、髄膜腫の平均をサブタイプで等しい重みに、群を除いて作り直した樹形図、STAT6 の記載の解析の診断年・倍率での層別、記録にある grade の内訳（out/robustness_checks/）
 lp.py                # TITAN 埋め込みの Linear Probe 訓練・評価（参考。論文の評価は nc.py）
 lp_bootstrap.py      # lp の予測の患者単位 bootstrap（95% CI）と条件間 McNemar
 umap_plot.py         # 補正前後の UMAP プロット（座標 coords.csv も保存）
@@ -87,6 +88,10 @@ figs/                # 論文の図表を out/ の解析結果から組み立て
   performance.py / histotype_performance.py / method_comparison.py / meanpool_comparison.py / stat6_groups.py  # Supplementary の表
   stat6_separation.py  # Supplementary の表（paper1/v2 だけ）: STAT6 を染めた症例の中での SFT 対 髄膜腫（AUC・感度・特異度・PPV・NPV、逆向きの PPV・NPV、STAT6 記載あり対なしの AUC）。out/stat6_within_stained/ を読んで組むだけ
   misassigned_cases.py # 本文の図（paper1/v2 だけ）: 診断と反対側に割り当てられた院内の症例の組織像。out/misassigned_cases/ を読んで組むだけ（パッチの差し替えは PICK）
+  stat6_positions.py   # 本文の図（paper1/v2 だけ）: STAT6 の記載と埋め込みの上の位置（pathology_checks の STAT6 のパネルだけ ＋ misassigned_cases の 4 例の印）
+  excluded_patient.py  # Supplementary の図（paper1/v2 だけ）: 除外した EBRAINS の 1 患者の UMAP 上の位置（umap_held_out の描画）
+  cohort_grades.py     # Table 1（paper1/v2 だけ）: cohort の表に、記録にある grade の内訳を足したもの（out/robustness_checks/grade_counts.csv）
+  assignment_checks.py / sft_side_meningiomas.py / dendrogram_sensitivity.py  # Supplementary の表（paper1/v2 だけ）: out/robustness_checks/ を読んで組むだけ
   meanpool_geometry.py  # 参考用（登録していない。figs.all では作らない）
   transfer_structure_preview.py  # プレビュー（登録していない）: 転移テストの「対の再構成」樹形図（TITAN、平行移動、段 = Δ の推定元）→ {paper.dir}/{version}/fig/_preview_transfer_structure.*（これまでの出力は paper0/v4/fig）。transfer_correction.py の後に uv run python -m figs.transfer_structure_preview
   slides_asno.py     # ASNO 発表用のスライド（登録していない。16:9・英語、補正なし / GAN / 平行移動の 3 条件だけ、v3 の Fig 2・3・5 と同じ入力を読むだけ）→ {paper.dir}/share/asno/（これまでの出力は paper0/share/asno/）（01 施設差の UMAP、02a/b GAN のパッチと色、03 3 条件の UMAP と施設差、04 対の回復の樹形図、05 まとめ。発表者向けの README.md は手書き）。uv run python -m figs.slides_asno

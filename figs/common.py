@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 from figs import stem
 from utils.display import (CONDITION_COLORS, CONDITION_LABELS, CONDITION_LABELS_JA, CONDITION_LABELS_SHORT,  # noqa: F401
                            CONDITION_ORDER, CONDITIONS_CORE, CONDITIONS_FIG3, CONDITIONS_FULL, CONDITIONS_SUPP,
-                           order_conditions)
+                           SITE_LABELS, order_conditions)
 from utils.loader import load_config, paper_dir, paper_root  # noqa: F401  paper_dir / paper_root の定義は utils/loader.py の 1 か所
 
 FONT = 8
@@ -18,7 +18,7 @@ plt.rcParams.update({
     "pdf.fonttype": 42, "svg.fonttype": "none",
 })
 
-SITE_DISPLAY = {"ebrains": "EBRAINS", "patho2": "patho2"}
+SITE_DISPLAY = SITE_LABELS  # 表示名は utils/display.py の 1 か所で定義（院内コホートは "In-house"）
 VARIANT_DISPLAY = CONDITION_LABELS  # 表示名は utils/display.py の 1 か所で定義
 VARIANT_COLOR = CONDITION_COLORS
 

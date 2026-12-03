@@ -17,7 +17,7 @@ import sft_distance_bar
 from figs import label
 from figs.common import FONT, config, fig_path, save
 from figs.subtype_structure import sft_table
-from utils.display import shorten
+from utils.display import SITE_LABELS, shorten
 
 NAME = "sft_distance"
 
@@ -32,7 +32,7 @@ def main() -> None:
     ax.set_xlim(0, None)
     handles, labels = ax.get_legend_handles_labels()
     ax.get_legend().remove()
-    names = {"ebrains": "EBRAINS", "patho2": "patho2"}
+    names = SITE_LABELS
     ax.legend(handles, [names.get(t, t) for t in labels], loc="lower center", bbox_to_anchor=(0.5, 1.0),
               ncol=2, frameon=False, fontsize=FONT)
     tab.to_csv(fig_path(cfg, NAME, ".csv"), index=False)

@@ -32,10 +32,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from utils.display import ordered_subtypes, shorten, subtype_color_map
+from utils.display import SITE_LABELS, ordered_subtypes, shorten, subtype_color_map
 from utils.loader import load_config, load_data
 
-SITE_LABEL = {"ebrains": "EBRAINS", "patho2": "patho2"}
+SITE_LABEL = SITE_LABELS   # 施設の表示名は utils/display.py の 1 か所
 ALL = "All"
 MENI = "Meningioma (all)"
 
@@ -207,7 +207,7 @@ def draw_bio(ax: plt.Axes, bio_table: pd.DataFrame, cfg: dict, fontsize: float =
         ax.arrow(0, 0, dx, dy, color=color, **arrow)
         # 1 本目は先端の右、2 本目は中ほどの左にラベルを置いて重なりを避ける
         tx, ty, ha = (dx + 0.4, dy, "left") if i == 0 else (dx * 0.55 - 0.9, dy * 0.55, "right")
-        ax.text(tx, ty, f"SFT − meningioma\n({r['site']}) |{L:.1f}|\n{np.degrees(th):.0f}°, cos {c:.2f}",
+        ax.text(tx, ty, f"SFT − meningioma\n({SITE_LABEL.get(r['site'], r['site'])}) |{L:.1f}|\n{np.degrees(th):.0f}°, cos {c:.2f}",
                 ha=ha, va="center", fontsize=fontsize - 1, color=color)
         max_len = max(max_len, L)
     ax.set_aspect("equal")

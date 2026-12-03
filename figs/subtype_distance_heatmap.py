@@ -20,7 +20,7 @@ import pandas as pd
 import dendrogram
 from figs import label
 from figs.common import CONDITIONS_FULL, FONT, VARIANT_DISPLAY, config, out_root, panel, save, src_markers
-from utils.display import ordered_subtypes, shorten, subtype_color_map
+from utils.display import SITE_LABELS, ordered_subtypes, shorten, subtype_color_map
 
 NAME = "subtype_distance_heatmap"
 VARIANTS = CONDITIONS_FULL
@@ -101,7 +101,7 @@ def main() -> None:
     cb = fig.colorbar(im, cax=cax)
     cb.set_label("Normalized distance between mean embeddings\n(euc_mean)", fontsize=FONT)
     cb.ax.tick_params(labelsize=FONT - 1)
-    names = {"ebrains": "EBRAINS", "patho2": "patho2"}
+    names = SITE_LABELS
     handles = [plt.Line2D([0], [0], marker=m, color="#555555", ls="none", markersize=4, label=names.get(s, s))
                for s, m in src_markers(cfg, sorted(data["centroid"][0]["source"].unique())).items()]
     fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.45, -0.01), ncol=2, frameon=False,

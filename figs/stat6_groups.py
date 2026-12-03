@@ -55,7 +55,7 @@ def main() -> None:
               f"（重心は {ref_d} の SFT・髄膜腫の平均ベクトル。> 0 で SFT 側）。"
               "群は病理レポート本文の STAT6 の記載から読んだもの（SFT の STAT6 核陽性 / 記載なし、髄膜腫の STAT6 の記載あり / なし。"
               "記載が無いことは未施行と同じではない。記載ありの髄膜腫はいずれも核陰性）。"
-              "条件は補正なし、色正規化（Macenko）、GAN、ComBat、平行移動（いずれも patho2 → EBRAINS の向き）。 {#tbl:stat6_groups}"]
+              "条件は補正なし、色正規化（Macenko）、GAN、ComBat、平行移動（いずれも院内 → EBRAINS の向き）。 {#tbl:stat6_groups}"]
     path = table_path(cfg, NAME, ".md")
     path.write_text("\n".join(lines) + "\n")
     print(f"  saved: {table_path(cfg, NAME, '.csv')} / {path.name}")

@@ -42,10 +42,10 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-from utils.display import ordered_subtypes, shorten
+from utils.display import SITE_LABELS, ordered_subtypes, shorten
 from utils.loader import load_config, load_data, paper_dir
 
-SITE_LABEL = {"ebrains": "EBRAINS", "patho2": "patho2"}
+SITE_LABEL = SITE_LABELS   # 施設の表示名は utils/display.py の 1 か所
 MENI = "Meningioma (all)"
 
 

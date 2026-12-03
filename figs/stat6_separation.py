@@ -26,7 +26,7 @@ NAME = "stat6_separation"
 Z95 = 1.959963984540054
 DASH = "—"
 # populations.csv の population → 表の行の名前（例数は CSV から入れる）
-POPS = [("stained", "院内、STAT6 を染めた症例: SFT（STAT6 核陽性）{p} 例 対 髄膜腫（STAT6 記載あり）{n} 例"),
+POPS = [("stained", "院内、STAT6 の記載がある症例: SFT（STAT6 核陽性）{p} 例 対 髄膜腫（STAT6 記載あり、核陰性）{n} 例"),
         ("all", "院内、全例: SFT {p} 例 対 髄膜腫 {n} 例")]
 REVERSE = "In-house → EBRAINS"   # ppv_npv_confusion.csv の direction（院内の平均で EBRAINS を判定）
 REVERSE_JA = "逆向き（院内の平均で EBRAINS を判定）: SFT {p} 枚 対 髄膜腫 {n} 枚"

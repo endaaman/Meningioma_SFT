@@ -170,7 +170,7 @@ def build(cfg: dict) -> plt.Figure:
           Line2D([0], [0], marker=src_mkr[ref], mfc="none", mec="black", mew=0.5, ls="none", markersize=5,
                  label=f"SFT ({SITE_DISPLAY.get(ref, ref)}, n = {n_ref_sft})"),
           Line2D([0], [0], marker="o", mfc=BG_COLOR, mec="none", ls="none", markersize=4,
-                 label="All other slides (● EBRAINS, ■ patho2)")]
+                 label=f"All other slides (● {SITE_DISPLAY.get(ref, ref)}, ■ {SITE_DISPLAY.get(site, site)})")]
     ax_l2.legend(handles=h2, loc="upper center", bbox_to_anchor=(0.5, 0.55), ncol=2, frameon=False,
                  title="SFT and background", title_fontsize=FONT - 1, handlelength=1.0, columnspacing=1.0,
                  handletextpad=0.4, borderaxespad=0, fontsize=FONT - 1)

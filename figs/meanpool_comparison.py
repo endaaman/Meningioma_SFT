@@ -48,9 +48,9 @@ def main() -> None:
 
     cols = {
         "site_shift_norm": "施設平均どうしの距離 ↓", "asw_batch": "ASW 施設 ↓", "ilisi": "iLISI 施設 ↑",
-        "adjacent_pairs": f"隣接ペア（/{n_sub}）",
+        "adjacent_pairs": f"隣り合う組（/{n_sub}）",
         f"sft_men_dist_{other}": f"{oth_d} 内 SFT−髄膜腫 距離（{ref_d} {s[f'sft_men_dist_{ref}'].iloc[0]:.2f}）",
-        "asw_bio": "ASW 組織型 ↑", "clisi": "cLISI 組織型 ↓", "subtype_dist_mismatch": "組織型間距離の施設差",
+        "asw_bio": "ASW サブタイプ ↑", "clisi": "cLISI サブタイプ ↓", "subtype_dist_mismatch": "サブタイプ間距離の施設差",
     }
     fmt = {"site_shift_norm": "{:.2f}", "asw_batch": "{:.4f}", "ilisi": "{:.3f}", "adjacent_pairs": "{:d}",
            f"sft_men_dist_{other}": "{:.2f}", "asw_bio": "{:+.4f}", "clisi": "{:.3f}", "subtype_dist_mismatch": "{:.1%}"}

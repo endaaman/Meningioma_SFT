@@ -41,6 +41,17 @@ CONDITION_LABELS_JA = {"original": "なし", "gan": "GAN", "macenko": "色正規
                        "centroid": "平行移動", "affine_free": "相似変換", "affine_oracle": "相似変換（正しい倍率・参考）",
                        "combat_recentred": "ComBat（中心を当て先で取り直し）"}
 
+# 施設の表示名（図表に出す名前はここから引く。コード上の名前 patho2 / ebrains と出力パスは変えない）。
+# 院内コホートは投稿用の表示 "In-house"（ken 2026-12-03）。それまでは図表に patho2 のまま出していた
+SITE_LABELS = {"ebrains": "EBRAINS", "patho2": "In-house"}
+SITE_LABELS_JA = {"ebrains": "EBRAINS", "patho2": "院内"}
+
+
+def site_label(site: str) -> str:
+    """施設のコード上の名前を図表の表示名に読み替える（未知の名前はそのまま）。"""
+    return SITE_LABELS.get(site, site)
+
+
 # スライドエンコーダ（encoder_comparison.py の列。「別系統のスライドエンコーダでも同じ」の比較）。
 # 並び: パッチエンコーダごとに「パッチ埋め込みの単純平均（学習なしの集約器の対照）→ 学習した集約器」が隣り合う
 # （CONCH v1.5: 平均 = meanpool → TITAN、Virchow v1（concat 2560 次元）: 平均 = meanpool_virchow → PRISM）。

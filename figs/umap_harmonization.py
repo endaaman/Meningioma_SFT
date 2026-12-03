@@ -30,7 +30,7 @@ from matplotlib.patches import Patch
 from figs import label
 from figs.common import (CONDITION_COLORS, CONDITION_LABELS, CONDITION_LABELS_SHORT, FONT, config, out_root, panel,
                          save, src_markers)
-from utils.display import CONDITIONS_FIG3, ordered_subtypes, shorten, subtype_color_map
+from utils.display import CONDITIONS_FIG3, SITE_LABELS, ordered_subtypes, shorten, subtype_color_map
 
 NAME = "umap_harmonization"
 VARIANTS = CONDITIONS_FIG3
@@ -123,7 +123,7 @@ def build(cfg: dict) -> plt.Figure:
     # 凡例は UMAP の下に横並び（a–e 共通）
     ax_leg = fig.add_subplot(gs[1]); ax_leg.axis("off")
     handles = [Patch(facecolor=sub_map[t], label=shorten(t, cfg)) for t in subs]
-    handles += [Line2D([0], [0], marker=m, color="#666666", ls="none", markersize=5, label=t)
+    handles += [Line2D([0], [0], marker=m, color="#666666", ls="none", markersize=5, label=SITE_LABELS.get(t, t))
                 for t, m in src_mkr.items()]
     ax_leg.legend(handles=handles, loc="center", ncol=10, frameon=False, handlelength=1.0,
                   handleheight=0.9, columnspacing=0.9, handletextpad=0.4, borderaxespad=0, fontsize=FONT - 1)
@@ -142,7 +142,7 @@ def build(cfg: dict) -> plt.Figure:
     # g: 病変の構造を壊していないか（補正しすぎ）
     row_g = gs[3].subgridspec(1, 4, wspace=0.55)
     axg = [fig.add_subplot(row_g[0, i]) for i in range(4)]
-    _bar(axg[0], s, f"sft_men_dist_{other}", f"SFT–meningioma dist. ({other})", "{:.2f}",
+    _bar(axg[0], s, f"sft_men_dist_{other}", f"SFT–meningioma dist. ({SITE_LABELS.get(other, other)})", "{:.2f}",
          ref=d_ref, ref_label=f"{ref.upper()} value", ymin=8.0)
     _bar(axg[1], s, "asw_bio", "ASW (histotype)", "{:+.3f}", zero_line=True, arrow="↑")
     _bar(axg[2], s, "clisi", "cLISI (histotype)", "{:.2f}", arrow="↓")

@@ -36,7 +36,7 @@ FIBROUS = "Fibrous meningioma"
 # 薄い色を付ける組織型（Fig 3 の色 × HIGHLIGHT_ALPHA）。Fibrous = ②③ の最近傍、Atypical = ② の診断名、Anaplastic = ① の最近傍
 HIGHLIGHT = [FIBROUS, "Atypical meningioma", "Anaplastic meningioma"]
 # 時間順（番号は図と凡例で共通）。臨床情報は config.yaml の held_out の注記（EBRAINS annotation.csv）から。
-ORDER = [("a1965734", "SFT, primary (age 27)"),
+ORDER = [("a1965734", "SFT, primary"),
          ("a1967e5e", "Atypical meningioma (same year, other site)"),
          ("a19545d6", "SFT, recurrence (next year)")]
 MEN_COLOR = "#D0D0D0"          # 髄膜腫（HIGHLIGHT 以外）

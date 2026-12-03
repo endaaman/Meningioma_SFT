@@ -11,8 +11,8 @@
 
 図表の並びは置き場 × 版ごとの登録表（REGISTRY）で持ち、config の paper.dir と paper.version から作るキー "{dir}/{version}" で選ぶ
 （2026-12-03 に原稿の置き場を分け直した。ken 決定）:
-    paper1/v2   1 本目（髄膜腫と SFT）。既定。並びは P1_V2_*（v1 の並びに Table S4 = stat6_separation と Fig 2 = misassigned_cases を足し、
-                tissue と umap_harmonization を Supplementary へ移したもの。2026-12-03）
+    paper1/v2   1 本目（髄膜腫と SFT）。既定。並びは P1_V2_*（v1 の並びに misassigned_cases・stat6_separation・robustness_checks の表を足し、
+                tissue・umap_harmonization・除外した 1 患者を Supplementary へ移したもの。2026-12-03）
     paper1/v1   1 本目の初版（比較のため残す）。並びは P1_V1_*（2026-12-03 に病理学的な発見を前にする並びに変えた。v3 の定数は共有しない）
     paper0/v3   2026-12-03 までの v3（凍結）。V3_*
     paper0/v4   同じく v4（腫瘍をまたぐ版、2 本目の出発点）。V4_*（paper0/v4/figures.md の先頭の仕様）
@@ -134,34 +134,43 @@ P1_V1_UNREGISTERED = [
 # ── paper1/v2（筋は v1 のまま、2026-12-03）──────────────────────────────────────────────────────────────────────────
 # 2026-12-03（ken の OK）: 誤判定例の組織像を本文の図に入れ、組織像と色（tissue）と補正の比較（umap_harmonization）を Supplementary へ移した。
 # 本文の図表は 5 点（Table 1 ＋ Fig 1〜4）。Brain Tumor Pathology の枠（6,400 語、図表 1 点 ≒ 400 語）に合わせるため。
+# 同日（模擬査読の指摘のうち既存データで答えられるものを入れた版）: 除外した EBRAINS の 1 患者のパネルを Supplementary の図（excluded_patient）に分け、
+# 本文の図は STAT6 のパネルだけ（stat6_positions = pathology_checks の c–e）。Table 1 は grade の内訳つき（cohort_grades）。
+# robustness_checks.py の確認を Supplementary の表 3 つ（assignment_checks、sft_side_meningiomas、dendrogram_sensitivity）に。番号は本文で最初に引く順。
 P1_V2_MAIN = [
     "classification",       # Fig 1 施設間の分類性能（SFT vs 髄膜腫、4 条件）
     "misassigned_cases",    # Fig 2 診断と反対側に割り当てられた院内の症例の組織像（misassigned_cases.py。v2 で追加）
-    "pathology_checks",     # Fig 3 病理医の判断との対応（除外した 1 患者 ＋ STAT6）
+    "stat6_positions",      # Fig 3 STAT6 の記載と埋め込みの上の位置（pathology_checks の STAT6 のパネルだけ ＋ Fig 2 の症例の印）
     "subtype_structure",    # Fig 4 サブタイプ構造（樹形図 4 段）
 ]
-P1_V2_TABLES = list(P1_V1_TABLES)
+P1_V2_TABLES = [
+    "cohort_grades",        # Table 1 データセット（grade の内訳つき）
+]
 # Supplementary（順 = 本文で最初に引く順）
 P1_V2_SUPP = [
     "subtype_distance_heatmap",       # Fig S1 サブタイプ間距離のヒートマップ 4 枚
     "sft_distance",                   # Fig S2 SFT からの距離
-    "tissue",                         # Fig S3 組織パッチと色の定量（v1 では本文 Fig 4）
-    "umap_harmonization",             # Fig S4 UMAP と指標（補正の比較。v1 では本文 Fig 5）
-    "shift_geometry",                 # Fig S5 施設のずれの向きと長さ
-    "histotype",                      # Fig S6 組織型（主要 5 クラス）の施設間分類の混同行列
-    "shift_sample_size",              # Fig S7 平行移動のずれの推定に要る例数
-    "site_axis_stain",                # Fig S8 施設のずれと染色の関係
+    "excluded_patient",               # Fig S3 除外した EBRAINS の 1 患者の 3 枚の UMAP 上の位置（v1 では本文 Fig 2 の a–b）
+    "tissue",                         # Fig S4 組織パッチと色の定量（v1 では本文 Fig 4）
+    "umap_harmonization",             # Fig S5 UMAP と指標（補正の比較。v1 では本文 Fig 5）
+    "shift_geometry",                 # Fig S6 施設のずれの向きと長さ
+    "histotype",                      # Fig S7 組織型（主要 5 クラス）の施設間分類の混同行列
+    "shift_sample_size",              # Fig S8 平行移動のずれの推定に要る例数
+    "site_axis_stain",                # Fig S9 施設のずれと染色の関係
 ]
 P1_V2_SUPP_TABLES = [
     "performance",                    # Table S1 施設間の分類性能（SFT vs 髄膜腫、5 条件）
     "knn_performance",                # Table S2 施設間の分類性能（スライド単位の k 近傍法）
-    "stat6_groups",                   # Table S3 STAT6 の状態の群 × 条件
-    "stat6_separation",               # Table S4 STAT6 を染めた集団の中での SFT 対 髄膜腫（AUC・感度・特異度・PPV・NPV）。v2 で追加
-    "method_comparison",              # Table S5 補正法の比較（全指標、6 条件）
-    "histotype_performance",          # Table S6 組織型分類の balanced accuracy・macro F1
-    "meanpool_comparison",            # Table S7 補正法の比較（平均プーリング）
+    "assignment_checks",              # Table S3 割り当ての確認（倍率での層別、髄膜腫の平均の重み、STAT6 の記載の解析の層別）
+    "stat6_separation",               # Table S4 STAT6 の記載がある症例の中での SFT 対 髄膜腫（AUC・感度・特異度・PPV・NPV）
+    "sft_side_meningiomas",           # Table S5 SFT 側に割り当てられた髄膜腫の内訳（サブタイプ別、grade 別、Anaplastic 対 ほか）
+    "stat6_groups",                   # Table S6 STAT6 の状態の群 × 条件
+    "dendrogram_sensitivity",         # Table S7 樹形図の感度分析（例数の少ない群・grade を規定する群を除く）
+    "method_comparison",              # Table S8 補正法の比較（全指標、6 条件）
+    "histotype_performance",          # Table S9 組織型分類の balanced accuracy・macro F1
+    "meanpool_comparison",            # Table S10 補正法の比較（平均プーリング）
 ]
-P1_V2_UNREGISTERED = list(P1_V1_UNREGISTERED)
+P1_V2_UNREGISTERED = list(P1_V1_UNREGISTERED) + ["pathology_checks", "cohort"]   # v2 で別の名前に置き換えたもの（古い番号付きの出力を all の掃除で消す）
 
 REGISTRY = {
     "paper0/v3": {"MAIN": V3_MAIN, "TABLES": V3_TABLES, "SUPP": V3_SUPP, "SUPP_TABLES": V3_SUPP_TABLES, "SUPP_DATA": [],

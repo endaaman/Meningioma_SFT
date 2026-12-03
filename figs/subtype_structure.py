@@ -32,10 +32,9 @@ from matplotlib.patches import Patch, Rectangle
 import dendrogram
 from figs import label, stem
 from figs.common import CONDITIONS_FULL, VARIANT_DISPLAY, config, fig_dir, fig_path, out_root, src_markers
-from utils.display import ordered_subtypes, shorten, subtype_color_map
+from utils.display import SITE_LABELS, ordered_subtypes, shorten, subtype_color_map
 
 NAME = "subtype_structure"
-SITE_DISPLAY = {"ebrains": "EBRAINS", "patho2": "patho2"}
 
 
 def load(cfg: dict, variant: str) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -135,7 +134,7 @@ def legend_handles(groups: pd.DataFrame, cfg: dict) -> list:
     h = [Patch(color=colors[s], label=shorten(s, cfg)) for s in subs]
     for src, m in src_markers(cfg, sorted(groups["source"].unique())).items():
         h.append(Line2D([0], [0], marker=m, color="#555555", ls="none", markersize=18,
-                        label=SITE_DISPLAY.get(src, src)))
+                        label=SITE_LABELS.get(src, src)))
     h.append(Rectangle((0, 0), 1, 1, fill=False, linestyle="--", edgecolor="#555555", linewidth=2.0,
                        label="same subtype, both sites adjacent"))
     return h
