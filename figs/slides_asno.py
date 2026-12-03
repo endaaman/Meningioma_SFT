@@ -10,13 +10,13 @@ ken の先輩が ASNO で発表するための図（16:9 = 13.33 × 7.5 in、1 �
 条件は CONDITIONS_CORE（補正なし / GAN / 平行移動）だけ。ComBat・Macenko・相似変換・腫瘍をまたぐ転移・他のエンコーダ・v4 は出さない。
 データは v3 の論文図（Fig 2・3・5）と同じ入力を読むだけで再計算しない（TITAN、髄膜腫 + SFT、v3 のコホート）。
 figs.tissue / figs.subtype_structure の定数・ヘルパーを import し、描画は文字を大きくした版をここに写す
-（元のモジュールは変えない・回さない。回すと paper/v3 の図を上書きする）。
+（元のモジュールは変えない・回さない。回すと config の置き場の図を上書きする）。
 
 施設の表示名は SITE_NAMES（凡例・行ラベル）と SITE_SHORT（題・本文）の 1 か所。条件の表示名は utils/display.py の
 CONDITION_LABELS。サブタイプは凡例で全名（データのラベル。"… meningioma" は「Meningioma subtype」の見出しの下に語幹だけ）。
 数値はすべて CSV から読む（Fig 3f・Fig 5 と同じ値になることを assert で確かめる）。文字がスライドからはみ出したら止まる。
 
-入力（v3 の図と同じ。パッチと色は config の paper.version によらず SOURCE_VERSION = v3 から読む）:
+入力（v3 の図と同じ。パッチと色は config の置き場（paper1/v1 = paper0/v3 の写し）から読む）:
     output_dir/umap/{variant}/coords.csv                                   （umap_plot.py。Fig 3a–e）
     output_dir/method_compare/summary.csv                                  （method_compare.py。Fig 3f）
     output_dir/harmonization/site_null.csv                                 （harmonization.py。ASW 施設の chance）
@@ -45,7 +45,7 @@ from matplotlib.text import Text
 from PIL import Image
 
 import dendrogram
-from figs.common import config, out_root, paper_root, src_markers
+from figs.common import config, out_root, paper_dir, paper_root, src_markers
 from figs.subtype_structure import check_frames, load as load_tree, marker_specs
 from figs.tissue import COLUMNS as PATCH_COLUMNS, GAN_SITE, PICK, SCALE_UM, _candidate, _mpp, _original
 from utils.display import CONDITION_COLORS, CONDITION_LABELS, CONDITIONS_CORE, make_abbrev, ordered_subtypes, \
@@ -57,7 +57,7 @@ SITE_SHORT = {"patho2": "in-house", "ebrains": "EBRAINS"}                    # �
 GAN_ARROW = " → GAN"                       # GAN 変換後の院内画像（SITE_NAMES["patho2"] + これ）
 
 VARIANTS = CONDITIONS_CORE                 # 補正なし / GAN / 平行移動
-SOURCE_VERSION = "v3"                      # パッチ・色の入力は v3 の図と同じもの
+# 置き場は config の paper.dir / paper.version（2026-12-03 に paper → paper0・paper1 に分け直したので、版を直書きしない）
 SLIDE_W, SLIDE_H = 40 / 3, 7.5             # in（16:9 = 4000 × 2250 px at 300 dpi）
 DPI = 300
 SEED = 42                                  # 散布図の描く順・色の図の横ゆらぎ
@@ -81,7 +81,7 @@ def out_dir(cfg: dict) -> Path:
 
 
 def src_dir(cfg: dict) -> Path:
-    return paper_root(cfg) / SOURCE_VERSION
+    return paper_dir(cfg)   # パッチ・色の入力は v3 の図と同じもの（paper1/v1 = paper0/v3 の写し）
 
 
 def site_colors(cfg: dict) -> dict[str, str]:

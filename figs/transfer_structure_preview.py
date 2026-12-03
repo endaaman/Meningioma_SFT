@@ -30,12 +30,12 @@ import pandas as pd
 from matplotlib.patches import Patch
 
 import dendrogram
-from figs.common import config, out_root, paper_root, src_markers
+from figs.common import config, out_root, paper_dir, src_markers
 from figs.subtype_structure import (AX_B, AX_L, AX_R, LEGEND_H, MARKER_SIZE, FRAME_PAD, ROW_H, ROW_W, TREE_SCALE,
                                     _row_geometry, check_frames, legend_handles, marker_specs, save_tree_figure)
 from utils.display import GLIOMA_GROUP_COLORS, GLIOMA_GROUP_LABELS, ordered_subtypes
 
-PAPER_VERSION = "v4"
+# 置き場は config の paper.dir / paper.version（2026-12-03 に paper → paper0・paper1 に分け直したので、版を直書きしない）
 NAME = "_preview_transfer_structure"
 ENCODER = "titan"
 METHOD = "centroid"                    # 平行移動だけ
@@ -134,7 +134,7 @@ def figure(cfg: dict) -> tuple[plt.Figure, pd.DataFrame]:
 def main() -> None:
     print(f"[preview] {NAME}")
     cfg = config()
-    d = paper_root(cfg) / PAPER_VERSION / "fig"
+    d = paper_dir(cfg) / "fig"
     d.mkdir(parents=True, exist_ok=True)
     fig, pairs = figure(cfg)
     save_tree_figure(fig, d / NAME)

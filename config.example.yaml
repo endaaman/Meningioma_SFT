@@ -291,8 +291,8 @@ meanpool:
 
 # ---- paper_figs.py ----
 paper:
-  dir:     paper   # 原稿と図表の置き場（Sync 直下 paper/ への symlink）。図表は {dir}/{version}/
-  version: v4      # 図表の出力先 {dir}/{version}/ と figs の登録表（figs/__init__.py の REGISTRY）。v1・v2 は凍結、v3 は髄膜腫 + SFT（v3 にすれば v3 の図表を作れる）、v4 が現行
+  dir:     paper1  # 原稿と図表の置き場（repo root の symlink、Sync 直下）。paper0 = 2026-12-03 までの原稿（凍結、v1〜v4）、paper1 = 1 本目（髄膜腫と SFT）
+  version: v1      # 図表の出力先 {dir}/{version}/。figs の登録表のキーは "{dir}/{version}"（figs/__init__.py の REGISTRY: paper0/v3・paper0/v4・paper1/v1）
 
 # ---- paper_patches.py（新 Fig 2 の代表パッチ候補）----
 paper_patches:

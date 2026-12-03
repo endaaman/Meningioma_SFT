@@ -25,12 +25,12 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 
 from figs.cohort_tumours import cell, counts
-from figs.common import FONT, config, paper_root
+from figs.common import FONT, config, paper_dir
 from shift_transfer import FAMILY_COLOR
 from utils.display import FAMILY_LABELS
 
 NAME = "_preview_design"
-PAPER_VERSION = "v4"
+# 置き場は config の paper.dir / paper.version（2026-12-03 に paper → paper0・paper1 に分け直したので、版を直書きしない）
 COLS = [("meningioma", "Meningioma", "12 subtypes at both sites", "common"), ("SFT", "SFT", "", "rare"),
         ("glioma", "Glioma", "3 molecular groups", "common"), ("lymphoma", FAMILY_LABELS["lymphoma"], "", "rare"),
         ("metastasis", "Metastasis", "", "rare")]
@@ -167,7 +167,7 @@ def main() -> None:
     fig.text(0.01, 0.56, "b", fontsize=FONT + 4, fontweight="bold", va="top")
     concept(fig, [0.04, 0.11, 0.94, 0.22], cfg)
     fig.text(0.01, 0.385, "c", fontsize=FONT + 4, fontweight="bold", va="top")
-    d = paper_root(cfg) / PAPER_VERSION / "fig"
+    d = paper_dir(cfg) / "fig"   # 2 本目の図。config を 2 本目の置き場にして回す
     d.mkdir(parents=True, exist_ok=True)
     for ext in ("png", "pdf"):
         fig.savefig(d / f"{NAME}.{ext}", dpi=300, bbox_inches="tight")

@@ -16,9 +16,9 @@ import numpy as np
 import pandas as pd
 from matplotlib import pyplot as plt
 
-from figs.common import CONDITION_LABELS, FONT, SITE_DISPLAY, config, out_root, paper_root
+from figs.common import CONDITION_LABELS, FONT, SITE_DISPLAY, config, out_root, paper_dir
 
-PAPER_VERSION = "v2"
+# 置き場は config の paper.dir / paper.version（2026-12-03 に paper → paper0・paper1 に分け直したので、版を直書きしない）
 VARIANTS = ["original", "centroid"]
 GROUPS = [("SFT_STAT6pos", "SFT\nSTAT6+"), ("SFT_STAT6neg", "SFT\nSTAT6−"), ("SFT_untested", "SFT\nnot tested"),
           ("Men_STAT6tested", "Meningioma\nSTAT6 tested"), ("Men_untested", "Meningioma\nnot tested")]
@@ -61,7 +61,7 @@ def main() -> None:
             ax.spines[["top", "right"]].set_visible(False)
     fig.suptitle("patho2 slides by STAT6 status (report text reading); TITAN, nearest-centroid margin", fontsize=FONT + 1)
     fig.tight_layout()
-    out = paper_root(cfg) / PAPER_VERSION / "fig" / "_preview_stat6.png"
+    out = paper_dir(cfg) / "fig" / "_preview_stat6.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=200, bbox_inches="tight")
     plt.close(fig)

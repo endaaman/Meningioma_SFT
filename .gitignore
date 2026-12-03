@@ -3,4 +3,5 @@ __pycache__/
 config.yaml
 /data
 /out
-/paper
+/paper0
+/paper1

@@ -9,13 +9,19 @@
 
 入力は解析スクリプトが out/ に書いた CSV / npz、出力は paper.dir/{paper.version}/{fig,tables}/。
 
-図表の並びは版ごとの登録表（REGISTRY）で持ち、config の paper.version で選ぶ（既定 v4）。paper.version を v3 にすると
-v3 の並び（V3_*）と v3 のスクリプトで今までどおり v3 の図表を作れる。v4 の並びは V4_*（paper/v4/figures.md の先頭の仕様）。
+図表の並びは置き場 × 版ごとの登録表（REGISTRY）で持ち、config の paper.dir と paper.version から作るキー "{dir}/{version}" で選ぶ
+（2026-12-03 に原稿の置き場を分け直した。ken 決定）:
+    paper1/v1   1 本目（髄膜腫と SFT）。既定。並びは P1_V1_*（paper0/v3 と同じ内容で始め、これから変える。v3 の定数は共有しない）
+    paper0/v3   2026-12-03 までの v3（凍結）。V3_*
+    paper0/v4   同じく v4（腫瘍をまたぐ版、2 本目の出発点）。V4_*（paper0/v4/figures.md の先頭の仕様）
+paper0 は凍結なので、paper0 のキーで figs.all を回して上書きしない（登録が引けることだけを保つ）。
 """
+
+from pathlib import Path as _Path
 
 from utils.loader import load_config as _load_config
 
-# ── v3（髄膜腫 + SFT、凍結。paper.version: v3 のときに使う）──────────────────────────────────
+# ── paper0/v3（髄膜腫 + SFT、凍結。paper.dir: paper0、paper.version: v3 のときに使う）──────────────────────────
 # 本文の図（順 = Fig 番号）。design は手描き（スクリプトが無いものは all で飛ばす）
 V3_MAIN = [
     "design",               # Fig 1 研究デザイン（手描き）
@@ -54,7 +60,7 @@ V3_UNREGISTERED = [
 ]
 
 
-# ── v4（腫瘍の種類をまたぐ版、paper/v4/figures.md の先頭「v4 の図表の仕様」、2026-11-24）──────────────────────────
+# ── paper0/v4（腫瘍の種類をまたぐ版、paper0/v4/figures.md の先頭「v4 の図表の仕様」、2026-11-24。2 本目の出発点）──────
 V4_MAIN = [
     "design",                  # Fig 1 研究の設計（手描き）
     "meningioma_scaffold",     # Fig 2 髄膜腫で足場（パッチ / UMAP / 補正法の比較 / 樹形図。髄膜腫だけ、12 組）
@@ -87,15 +93,52 @@ V4_SUPP_DATA = [
 ]
 V4_UNREGISTERED: list[str] = []
 
+# ── paper1/v1（1 本目: 髄膜腫と SFT、2026-12-03〜）──────────────────────────────────────────────────────────────
+# paper0/v3 と同じ内容で始める（2026-12-03）。これから main 側で並びを変えるので、V3_* を共有せず別のリストにしておく
+P1_V1_MAIN = [
+    "design",               # Fig 1 研究デザイン（手描き）
+    "tissue",               # Fig 2 組織パッチと色の定量
+    "umap_harmonization",   # Fig 3 UMAP と指標（4 条件）
+    "shift_geometry",       # Fig 4 施設差の幾何
+    "subtype_structure",    # Fig 5 サブタイプ構造（樹形図 4 段）
+    "classification",       # Fig 6 施設間の分類性能（4 条件）
+    "pathology_checks",     # Fig 7 病理医の判断との対応（held-out 症例 ＋ STAT6）
+]
+P1_V1_TABLES = [
+    "cohort",               # Table 1 データセット
+]
+P1_V1_SUPP = [
+    "subtype_distance_heatmap",       # サブタイプ間距離のヒートマップ 4 枚
+    "sft_distance",                   # SFT からの距離
+    "site_axis_stain",                # 施設軸と染色の関係
+    "histotype",                      # 組織型（主要 5 クラス）の施設間分類の混同行列
+    "shift_sample_size",              # 平行移動のシフト推定に要る例数
+]
+P1_V1_SUPP_TABLES = [
+    "meanpool_comparison",            # 補正法の比較（平均プーリング）
+    "knn_performance",                # 施設間の分類性能（スライド単位の k 近傍法）
+    "method_comparison",              # 補正法の比較（全指標、6 条件）
+    "performance",                    # 施設間の分類性能（SFT vs 髄膜腫、5 条件）
+    "histotype_performance",          # 組織型分類の balanced accuracy・macro F1
+    "stat6_groups",                   # STAT6 の状態の群 × 条件
+]
+P1_V1_UNREGISTERED = [
+    "meanpool_geometry",
+    "umap_held_out",
+]
+
 REGISTRY = {
-    "v3": {"MAIN": V3_MAIN, "TABLES": V3_TABLES, "SUPP": V3_SUPP, "SUPP_TABLES": V3_SUPP_TABLES, "SUPP_DATA": [],
-           "UNREGISTERED": V3_UNREGISTERED},
-    "v4": {"MAIN": V4_MAIN, "TABLES": V4_TABLES, "SUPP": V4_SUPP, "SUPP_TABLES": V4_SUPP_TABLES, "SUPP_DATA": V4_SUPP_DATA,
-           "UNREGISTERED": V4_UNREGISTERED},
+    "paper0/v3": {"MAIN": V3_MAIN, "TABLES": V3_TABLES, "SUPP": V3_SUPP, "SUPP_TABLES": V3_SUPP_TABLES, "SUPP_DATA": [],
+                  "UNREGISTERED": V3_UNREGISTERED},
+    "paper0/v4": {"MAIN": V4_MAIN, "TABLES": V4_TABLES, "SUPP": V4_SUPP, "SUPP_TABLES": V4_SUPP_TABLES, "SUPP_DATA": V4_SUPP_DATA,
+                  "UNREGISTERED": V4_UNREGISTERED},
+    "paper1/v1": {"MAIN": P1_V1_MAIN, "TABLES": P1_V1_TABLES, "SUPP": P1_V1_SUPP, "SUPP_TABLES": P1_V1_SUPP_TABLES, "SUPP_DATA": [],
+                  "UNREGISTERED": P1_V1_UNREGISTERED},
 }
-VERSION = str((_load_config().get("paper", {}) or {}).get("version", "v4"))
+_paper = _load_config().get("paper", {}) or {}
+VERSION = f"{_Path(str(_paper.get('dir', 'paper1'))).name}/{_paper.get('version', 'v1')}"   # 登録表のキー（置き場/版）
 if VERSION not in REGISTRY:
-    raise KeyError(f"figs: paper.version {VERSION!r} の登録表が無い（{sorted(REGISTRY)}）")
+    raise KeyError(f"figs: config の paper.dir / paper.version（{VERSION!r}）の登録表が無い（{sorted(REGISTRY)}）")
 MAIN, TABLES, SUPP, SUPP_TABLES, SUPP_DATA, UNREGISTERED = (
     REGISTRY[VERSION][k] for k in ("MAIN", "TABLES", "SUPP", "SUPP_TABLES", "SUPP_DATA", "UNREGISTERED"))
 

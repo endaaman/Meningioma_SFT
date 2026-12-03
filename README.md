@@ -52,11 +52,11 @@ shift_bio_axes.py    # 施設間シフト Δ の生物学的な軸（SFT−髄�
 shift_estimation.py  # 平行移動のシフト推定の実用面: 症例構成の切り分け（組織型を合わせたシフト Δ*）と、新施設から何例あれば推定できるか（部分抽出のシミュレーション）。Fig S4 の元
 harmonization.py     # 補正の効き具合の指標（ASW・LISI、補正なし / centroid / GAN）
 meanpool.py          # 平均プーリングのスライド埋め込み（TITAN の対照）: build で h5 を作り、analyze で Fig 4・Table S3 と同じ指標を出す。Table S4 の元（幾何の数値は Results 本文）
-paper_color.py       # スライドごとの組織の平均色（CIELAB と Ruifrok–Johnston の H/E、32 パッチ）。Fig 2c の元（paper/{version}/color/slide_color.csv。置き場は config の paper.dir）
+paper_color.py       # スライドごとの組織の平均色（CIELAB と Ruifrok–Johnston の H/E、32 パッチ）。Fig 2c の元（{paper.dir}/{version}/color/slide_color.csv。置き場は config の paper.dir）
 stain_response.py    # 埋め込みの施設間シフト方向 u への射影 s と、スライドの H/E 染色バランス（log H/E）の対応。施設内相関・施設差の色による説明割合・応答曲線・補正（GAN/Macenko）による Δs と色変化の対応（out/stain_response/）
 figs/                # 論文の図表を out/ の解析結果から組み立てる（重い計算はしない）
-  __init__.py        # 図表番号の唯一の定義。版ごとの登録表 REGISTRY（v3 = 髄膜腫 + SFT、v4 = 腫瘍の種類をまたぐ版）を config の paper.version で選ぶ（既定 v4。v3 にすれば v3 の図表を今までどおり作れる）
-  # --- v4（paper/v4/figures.md 先頭の仕様。出力は paper/v4/{fig,tables}/）---
+  __init__.py        # 図表番号の唯一の定義。置き場 × 版ごとの登録表 REGISTRY（キー "{paper.dir}/{paper.version}": paper1/v1 = 1 本目（髄膜腫と SFT、既定。paper0/v3 と同じ並びで開始）、paper0/v3・paper0/v4 = 2026-12-03 までの版（凍結））
+  # --- paper0/v4（paper0/v4/figures.md 先頭の仕様。出力は paper0/v4/{fig,tables}/。2 本目の出発点）---
   cohort_tumours.py  # Table 1: 腫瘍 × 施設の枚数と患者数（out/cohort_table/table1_counts.csv）
   meningioma_subtype_counts.py  # Table S1: 髄膜腫のサブタイプ別の枚数と患者数
   meningioma_scaffold.py  # Fig 2: 髄膜腫で足場（パッチ / 髄膜腫だけの UMAP / 補正法の比較 / 樹形図 補正なし・GAN・平行移動。out/method_compare_meningioma/）
@@ -65,7 +65,7 @@ figs/                # 論文の図表を out/ の解析結果から組み立て
   borrowed_scaling.py  # Fig 5: 倍率を含む補正を借りると何が動くか（観察として示す。a 一覧の表 / b 中心の距離・c 近傍の混ざりの散布図 39 通り / d 群ごとの倍率 / e 倍率を掛ける中心）
   encoder_panels.py  # Fig 6: エンコーダの基礎精度・ずれの向き・組の数・施設差の大きさと借りた後に残る割合
   diagnosis_retrieval.py  # Fig 7: 参照コホートへの診断名の検索（グリオーマ・リンパ腫・転移・SFT の 1 位・5 位以内と誤差線、グリオーマ 3 群の内訳、3 群の混同行列）。誤差線は transfer_uncertainty.py retrieval_tumours
-  design_preview.py  # Fig 1 の下書き（プレビュー、登録していない）: 2 施設 × 5 腫瘍の格子（枚数は out/cohort_table/ から）、埋め込みの流れ、「借りる」の模式図（合成の点群）→ paper/v4/fig/_preview_design.*
+  design_preview.py  # Fig 1 の下書き（プレビュー、登録していない）: 2 施設 × 5 腫瘍の格子（枚数は out/cohort_table/ から）、埋め込みの流れ、「借りる」の模式図（合成の点群）→ {paper.dir}/{version}/fig/_preview_design.*（これまでの出力は paper0/v4/fig）
   shift_mismatch.py  # Fig S1: 腫瘍を食い違わせた対照（5 × 5、基準は髄膜腫だけのずれ）
   combat_recentred.py  # Fig S2: Fig 5 の対照。借りた ComBat の中心を当て先で取り直す（中心の距離・近傍の混ざり）
   estimation_sample_size.py  # Fig S3: ずれの推定に要る枚数（a 髄膜腫の院内 n 枚 → グリオーマに残る施設差、b 6 群の自身の n 枚 対 借りる。out/transfer_sample_size/）
@@ -76,7 +76,7 @@ figs/                # 論文の図表を out/ の解析結果から組み立て
   uncertainty_checks.py  # Table S6: 主要な指標の区間、検索の 1 位一致の区間と McNemar、当てはめと評価の分離、SFT と同じ枚数での確認（out/transfer_uncertainty/）
   acquisition_conditions.py  # Table S7: 撮像と標本の条件（out/acquisition/、型番は記録のまま）
   transfer_corrections_all.py  # Supplementary Data 1（CSV だけ）: 借りた補正の全数値（当て先 × 推定元 × 4 法）→ tables/dataS1_*.csv。番号は figs/__init__.py の SUPP_DATA
-  # --- v3（paper.version: v3 のときに登録される）---
+  # --- paper0/v3 と paper1/v1 で登録される ---
   common.py          # 出力先・共通スタイル・保存
   tissue.py / umap_harmonization.py / shift_geometry.py / classification.py / subtype_structure.py / pathology_checks.py  # 図（内容名）
   umap_held_out.py   # Fig 7a–b（held-out 症例）の描画。pathology_checks.py から呼ぶ（単体では登録しない）
@@ -84,8 +84,8 @@ figs/                # 論文の図表を out/ の解析結果から組み立て
   subtype_distance_heatmap.py / sft_distance.py / histotype.py / shift_sample_size.py  # Supplementary の図
   performance.py / histotype_performance.py / method_comparison.py / meanpool_comparison.py / stat6_groups.py  # Supplementary の表
   meanpool_geometry.py  # 参考用（登録していない。figs.all では作らない）
-  transfer_structure_preview.py  # プレビュー（登録していない）: 転移テストの「対の再構成」樹形図（TITAN、平行移動、段 = Δ の推定元）→ paper/v4/fig/_preview_transfer_structure.*。transfer_correction.py の後に uv run python -m figs.transfer_structure_preview
-  slides_asno.py     # ASNO 発表用のスライド（登録していない。16:9・英語、補正なし / GAN / 平行移動の 3 条件だけ、v3 の Fig 2・3・5 と同じ入力を読むだけ）→ paper/share/asno/（01 施設差の UMAP、02a/b GAN のパッチと色、03 3 条件の UMAP と施設差、04 対の回復の樹形図、05 まとめ。発表者向けの README.md は手書き）。uv run python -m figs.slides_asno
+  transfer_structure_preview.py  # プレビュー（登録していない）: 転移テストの「対の再構成」樹形図（TITAN、平行移動、段 = Δ の推定元）→ {paper.dir}/{version}/fig/_preview_transfer_structure.*（これまでの出力は paper0/v4/fig）。transfer_correction.py の後に uv run python -m figs.transfer_structure_preview
+  slides_asno.py     # ASNO 発表用のスライド（登録していない。16:9・英語、補正なし / GAN / 平行移動の 3 条件だけ、v3 の Fig 2・3・5 と同じ入力を読むだけ）→ {paper.dir}/share/asno/（これまでの出力は paper0/share/asno/）（01 施設差の UMAP、02a/b GAN のパッチと色、03 3 条件の UMAP と施設差、04 対の回復の樹形図、05 まとめ。発表者向けの README.md は手書き）。uv run python -m figs.slides_asno
   all.py             # 自分の出力を掃除してから全部作る
 utils/
   loader.py          # load_config / load_data（各スクリプトが共通利用）。環境変数 MENINGIOMA_SFT_CONFIG で別の config を読める（感度分析）
@@ -180,7 +180,7 @@ uv run python encoder_baseline.py                          # 各 --encoder の t
 uv run python encoder_comparison.py                        # 各 --encoder の解析（shift_transfer / transfer_correction / dispersion_ratio / atlas_retrieval（--atlas-slides prism も）/ transfer_sample_size）の後。4 エンコーダの横並び（out/encoder_comparison/）。atlas_retrieval / transfer_sample_size は CONCH の平均・Virchow の平均では回していないので空欄
 uv run python encoder_comparison.py --reference meningioma # v4 Fig 6d 用: 施設差の相対的な大きさだけを髄膜腫だけのずれで出し直す（out/encoder_comparison/reference_meningioma/site_gap.csv。ほかの出力は書かない）
 
-# 論文用の図表（上の出力を使う）。出力は paper.dir/{paper.version}/{fig,tables}/（paper.dir の既定は paper/ = Sync 直下 paper/ への symlink）、
+# 論文用の図表（上の出力を使う）。出力は paper.dir/{paper.version}/{fig,tables}/（paper.dir の既定は paper1/ = Sync 直下 paper1/ への symlink。paper0/ = 2026-12-03 までの原稿、凍結）、
 # ファイル名は番号付き（例 fig3_umap_harmonization.png）。番号は figs/__init__.py だけで決まる
 uv run python -m figs.all
 uv run python -m figs.umap_harmonization   # 1 つだけ作る場合
