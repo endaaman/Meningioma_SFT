@@ -2,7 +2,7 @@
 
 対象は、補正なし・EBRAINS の平均で判定したとき（stat6_case.py の出力 out/stat6/cases.csv、condition = original、
 centroid_site = ebrains）に診断と反対側に割り当てられた院内の症例。新しい分類はしない（割り当てと距離の差は既存の出力のまま）。
-比べる相手として、正しく割り当てられた SFT（STAT6 核陽性）のうち、距離の差がその群の中央値に最も近い 1 例を規則で選ぶ。
+比べる相手として、正しく割り当てられた SFT（報告書に STAT6 核陽性の記載がある例）のうち、距離の差がその群の中央値に最も近い 1 例を規則で選ぶ。
 （髄膜腫の側の比べる相手は置かない。SFT 側に入った髄膜腫で最も多いサブタイプ = Anaplastic の、距離の差が中央値に最も近い 1 例を
 同じ規則で出したところ、候補のパッチ 8 枚がどれも脳実質のように見え、比べる相手にならなかったため。Claude の目視で、病理医の確認はまだ。2026-12-03）
 
@@ -74,7 +74,10 @@ def pick_cases(cfg: dict) -> pd.DataFrame:
         ok = sub[sub.assigned == sub.diagnosis]
         return ok.iloc[(ok.margin - sub.margin.median()).abs().argsort(kind="stable").iloc[0]]
 
-    refs = [("reference_sft", median_case(o[o.group_text == "SFT_STAT6pos"]))]
+    # 比べる相手は、報告書に STAT6 核陽性の記載がある SFT から選ぶ（標本の見直しで核陽性を確かめた例 = stat6_source が
+    # "slide review" の例は、この選択には入れない。2026-12-04 に見直しの 1 例が群に加わっても、選ばれる症例が変わらないようにするため）。
+    rep = o[(o.group_text == "SFT_STAT6pos") & (o.stat6_source == "report")] if "stat6_source" in o else o[o.group_text == "SFT_STAT6pos"]
+    refs = [("reference_sft", median_case(rep))]
 
     src = pd.read_csv(cfg["stat6"]["source"], usecols=["case_id", "original_diagnosis"]).drop_duplicates("case_id")
     text = dict(zip(src.case_id, src.original_diagnosis.fillna("").astype(str)))

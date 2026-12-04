@@ -19,6 +19,7 @@
 - `data`・`out`・`paper0`・`paper1` は `~/Sync/Projects/Meningioma_SFT/{data,out,paper0,paper1}` への symlink（git 管理外、Syncthing 同期）。原稿は `paper1/`（1 本目: 髄膜腫と SFT。現行は v3。v2 は Neuro-Oncology Advances 向けの初版、v1 は初版で、比較のため残す）。`paper0/` は 2026-12-03 までの原稿（凍結。それまでの `paper/` を改名）。図表の出力先は config の `paper.dir` / `paper.version`（既定 paper1 / v3）。
 - 入力の original h5 は NFS（`/mnt/server42/個人用/山田/...`）への symlink。**NFS 上の既存ファイルは上書き・削除・リネームしない。** 新規作成が要るときは ken に確認。
 - **解析が読む院内の original は `data/patho2/embedding_cohort/`**（config の `embedding.patho2.original`）。`slide_override.py link` が張る symlink の集まりで、NFS の original h5（`data/patho2/embedding`）と、採用スライドを差し替えた症例の h5 を束ねる。差し替えの対応表は `data/patho2/slide_overrides.csv` の 1 か所（case_id, wsi_path, note）。差し替え先の h5（パッチ画素つき、数 GB）は `~/.local/share/meningioma_sft/slide_overrides/`（Sync の外）、埋め込みだけの写しが `data/patho2/slide_overrides/`。差し替えたら `slide_override.py` の docstring の順に作り直す。
+- 院内の STAT6 の状態は、報告書から読んだ値（NFS の `__archive/all_cases_updated_n1721.csv`、読むだけ）に、標本の見直しの対応表 `data/patho2/stat6_review.csv`（case_id, stat6_nuclear, source, note）を上書きして決める（`stat6_case.py`）。見直しを足したら `stat6_case.py` → `stat6_within_stained.py` → `figs.all` の順に作り直す。
 - 生成物（`centroid` / `gan` / `combat` / `affine_*` の h5、`out/`）は Sync 側の実体。
 - `config.yaml` は git 管理外。新しい設定キーは `config.example.yaml` にも足す。
 

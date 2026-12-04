@@ -8,6 +8,10 @@ STAT6 の情報源（config の stat6.source、NFS 上の読み取り専用 CSV�
     この列は否定の読み落としがあるので、同じ CSV の original_diagnosis / findings から STAT6 を含む文を切り出し、
     規則で読み直した値（stat6_nuclear_text）も併記する（規則は _read_stat6_text。読み違いが疑わしい症例は summary.md に全文を出す）。
     case_id の照合は NFKC 正規化・大文字化・前後の空白除去のうえ完全一致、落ちたものは数字だけの形でも照合する。
+    標本の見直しによる上書き（config の stat6.review_csv、既定 data/patho2/stat6_review.csv: case_id, stat6_nuclear, source, note）:
+    報告書に STAT6 の結果の記載が無いが、診断時に染めた標本が残っていて、著者が見直して判定した症例。報告書から読んだ値
+    （情報源の列と本文の読み）は残し、群（group / group_text）と stat6_nuclear_text だけを見直しの値にする。出どころは
+    stat6_source（report = 報告書の記載 / slide review = 標本の見直し）。報告書を読み直したのではないので、情報源（NFS）は書き換えない。
 
 群（group = CSV 列の値から / group_text = レポート文の読みから。集計は両方を出す）:
     SFT_STAT6pos / SFT_STAT6neg / SFT_untested / Men_STAT6tested（STAT6 の記載が何かしらある髄膜腫）/ Men_untested
@@ -145,6 +149,21 @@ def build_status(cfg: dict) -> tuple[pd.DataFrame, dict]:
                      "stat6_text": " / ".join(_stat6_sentences(text)) if s is not None else None,
                      "matched_by": h})
     df = pd.DataFrame(rows)
+    df["stat6_source"] = np.where(df["stat6_nuclear_text"].notna(), "report", None)
+    review = load_review(cfg)
+    unknown = sorted(set(review["case_id"]) - set(df["case_id"]))
+    assert not unknown, f"stat6 review: case_id not in the cohort: {unknown}"
+    for r in review.itertuples():
+        i = df.index[df["case_id"] == r.case_id][0]
+        assert r.stat6_nuclear in ("Positive", "Negative"), f"stat6 review: {r.case_id}: stat6_nuclear must be Positive / Negative"
+        df.loc[i, "stat6_nuclear_report"] = df.loc[i, "stat6_nuclear_text"]
+        df.loc[i, "stat6_nuclear_text"] = r.stat6_nuclear
+        df.loc[i, "stat6_source"] = r.source
+        g = _group(df.loc[i, "diagnosis"], r.stat6_nuclear, True)
+        df.loc[i, "group"] = g
+        df.loc[i, "group_text"] = g
+    if "stat6_nuclear_report" not in df:
+        df["stat6_nuclear_report"] = None
     # 食い違い = 列が Positive / Negative と断定しているのに本文の読みが逆（Not specified は食い違いに数えない）
     df["discrepant"] = (df["stat6_nuclear"].isin(["Positive", "Negative"])
                         & (df["stat6_nuclear"] != df["stat6_nuclear_text"].fillna("")))
@@ -154,8 +173,21 @@ def build_status(cfg: dict) -> tuple[pd.DataFrame, dict]:
             "n_men": int(men.sum()), "n_men_tested": int((men & df["stat6_tested"]).sum()),
             "n_men_tested_text": int((men & df["stat6_nuclear_text"].notna()).sum()),
             "n_men_text_mention": int((men & df["stat6_text"].fillna("").ne("")).sum()),
-            "n_sft": int((~men).sum()), "n_sft_tested": int((~men & df["stat6_tested"]).sum())}
+            "n_sft": int((~men).sum()), "n_sft_tested": int((~men & df["stat6_tested"]).sum()),
+            "n_review": int(len(review))}
     return df, info
+
+
+def load_review(cfg: dict) -> pd.DataFrame:
+    """標本の見直しによる上書きの対応表（無ければ空）。列: case_id, stat6_nuclear, source, note。"""
+    path = Path(cfg["stat6"].get("review_csv", "data/patho2/stat6_review.csv"))
+    cols = ["case_id", "stat6_nuclear", "source", "note"]
+    if not path.exists():
+        return pd.DataFrame(columns=cols)
+    r = pd.read_csv(path, dtype=str)
+    assert list(r.columns) == cols, f"{path}: columns must be {cols}"
+    assert not r["case_id"].duplicated().any(), f"{path}: duplicated case_id"
+    return r
 
 
 # ── 距離と割り当て ────────────────────────────────────────────────────────────
@@ -206,7 +238,7 @@ def assign(cohort: pd.DataFrame, status: pd.DataFrame, cfg: dict, condition: str
         rows.append(df)
     out = pd.concat(rows, ignore_index=True)
     return out.merge(status[["case_id", "diagnosis", "subtype", "group", "group_text", "stat6_nuclear",
-                             "stat6_cytoplasmic", "stat6_nuclear_text"]], on="case_id", how="left")
+                             "stat6_cytoplasmic", "stat6_nuclear_text", "stat6_source"]], on="case_id", how="left")
 
 
 def check_against_nc(cases: pd.DataFrame, cfg: dict) -> list[str]:
@@ -321,7 +353,11 @@ def write_md(path: Path, status: pd.DataFrame, info: dict, summary: pd.DataFrame
           f"- つまり **id は全例一致する**。「髄膜腫 48/555 しか合わない」ように見えたのは照合の失敗ではなく、"
           f"残り {info['n_men'] - info['n_men_tested']} 例の `stat6_nuclear` / `stat6_cytoplasmic` が空（STAT6 の記載なし）だから。",
           f"- STAT6 の情報がある髄膜腫: 列の値あり {info['n_men_tested']} 例 = レポート本文に STAT6 の文字がある {info['n_men_text_mention']} 例"
-          f"（本文の読みで核の判定が付いたのは {info['n_men_tested_text']} 例）。SFT は {info['n_sft_tested']}/{info['n_sft']} 例に記載あり。", ""]
+          f"（本文の読みで核の判定が付いたのは {info['n_men_tested_text']} 例）。SFT は {info['n_sft_tested']}/{info['n_sft']} 例に記載あり。",
+          f"- 標本の見直しによる上書き（`{cfg['stat6'].get('review_csv', 'data/patho2/stat6_review.csv')}`）: {info['n_review']} 例"
+          + ("（" + "、".join(f"{r['case_id']} → 核 {r['stat6_nuclear_text']}（{r['stat6_source']}）"
+                             for _, r in status[status["stat6_source"].fillna("").ne("report") & status["stat6_source"].notna()].iterrows()) + "）。"
+             "群（group / group_text）はこの値で決まる。報告書の記載の数（上の行）は変わらない。" if info["n_review"] else "。"), ""]
     L += ["## 情報源の列とレポート本文の食い違い", "",
           "`stat6_nuclear` 列は VLM の抽出で、否定の読み落としがある。STAT6 を含む文を規則で読み直した `stat6_nuclear_text` と"
           "食い違う症例（本文の全文を出す）:", ""]

@@ -329,6 +329,7 @@ stat6:
   site:       patho2                                   # STAT6 の情報がある施設（補正される側）
   source:     /mnt/server42/AI/Datasets/Meningioma_SFT/__archive/all_cases_updated_n1721.csv   # 読み取り専用（NFS）。case_id, stat6_nuclear, stat6_cytoplasmic, vlm_class, original_diagnosis, findings
   status_csv: data/patho2/stat6_status.csv             # 書き出す先（Sync 側）。コホート（label.patho2.subtype）の症例だけ
+  review_csv: data/patho2/stat6_review.csv             # 標本の見直しによる上書き（case_id, stat6_nuclear, source, note。報告書に記載が無く、診断時に染めた標本を著者が見直した症例。無ければ上書きなし）
 
 # ---- slide_override.py（コホートの採用スライドの差し替え。対応表は table の 1 か所。入力の置き場（source_dir）には書かない。使わなければ節ごと省く）----
 slide_override:

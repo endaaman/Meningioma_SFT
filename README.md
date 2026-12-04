@@ -38,7 +38,7 @@ combat.py            # ComBat（neuroCombat）による施設補正 → combat/�
 nc.py                # 訓練不要の施設間分類（最近傍重心法）: SFT vs 髄膜腫と組織型。Fig 5・Table S1・Fig S3・Table S2 の元
 knn.py               # 施設間分類のスライド単位 k 近傍法（nc.py の対照、平均を使わない。k = 1 / 5 / 15、Table S1 と同じ 5 条件）。Table S6 の元（out/knn/）
 held_out_case.py     # コホートから除外した held-out スライド（ラベルが矛盾する患者）の症例検討: 両施設の SFT / 髄膜腫 / 組織型の重心への距離と割り当て（out/held_out_case/）
-stat6_case.py        # patho2 を STAT6 免疫染色の状態（レポート由来、config の stat6.source）で分けた記述統計: 両施設の SFT / 髄膜腫の重心への距離と割り当て、STAT6 を染めた髄膜腫 vs 染めていない髄膜腫（out/stat6/、data/patho2/stat6_status.csv）
+stat6_case.py        # patho2 を STAT6 免疫染色の状態（レポート由来、config の stat6.source）で分けた記述統計: 両施設の SFT / 髄膜腫の重心への距離と割り当て、STAT6 を染めた髄膜腫 vs 染めていない髄膜腫（out/stat6/、data/patho2/stat6_status.csv）。報告書に記載が無く、診断時に染めた標本を著者が見直した症例は、対応表 data/patho2/stat6_review.csv（case_id, stat6_nuclear, source, note。config の stat6.review_csv）で群を上書きする（情報源の NFS の CSV は書き換えない。出どころは stat6_source 列）
 stat6_within_stained.py  # STAT6 を染めた症例（SFT 核陽性 対 記載のある髄膜腫）の中での分離: AUC・感度・特異度・PPV・NPV、STAT6 記載あり対なしの AUC（全体・サブタイプ層別）。out/stat6/cases.csv を読むだけ（out/stat6_within_stained/）
 misassigned_cases.py     # SFT 対 髄膜腫で診断と反対側に割り当てられた院内の症例の弱拡大と代表パッチ（規則で選ぶ）、SFT 側に入った髄膜腫のサブタイプ別の数。割り当ては既存の出力のまま（out/misassigned_cases/、{paper}/patch_candidates_misassigned/）
 alt_slides.py            # misassigned_cases の 5 例の症例フォルダ（server41/脳腫瘍レビュー、読むだけ）にある採用スライド以外の HE（別ブロック・recut）を同じ流れ（wsi-toolbox 0.7.0 の preset conch15_768、512 px / level 0 → TITAN）で埋め込み、stat6_case.assign で EBRAINS の重心への距離と割り当て（補正なし）。採用スライドの埋め込み直しで既存の h5 との再現確認、サムネイルと代表パッチ（症例番号なし）。出力は out/alt_slides/ だけ

@@ -160,7 +160,7 @@ def build(cfg: dict) -> plt.Figure:
     ax_b = fig.add_subplot(right[0, 0])
     groups = [(g, lab) for g, lab in GROUPS if (inhouse["group_text"] == g).any()]
     data_b = [inhouse[inhouse["group_text"] == g]["margin"].to_numpy() for g, _ in groups]
-    assert [len(d) for d in data_b] == [20, 2, 48, 507], [len(d) for d in data_b]
+    assert [len(d) for d in data_b] == [21, 1, 48, 507], [len(d) for d in data_b]   # 2026-12-04: SFT STAT6+ 20 → 21（標本の見直しで核陽性を確かめた 1 例。data/patho2/stat6_review.csv）
     _boxes(ax_b, data_b, [lab for _, lab in groups], [SFT_COLOR, SFT_COLOR, MEN_COLOR, MEN_COLOR])
     marked = _mark(ax_b, cfg, inhouse, [g for g, _ in groups])
     ax_b.set_ylabel("d(meningioma) − d(SFT)   (> 0: SFT side)", fontsize=FONT - 1)

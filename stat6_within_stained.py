@@ -8,11 +8,11 @@
 最初に、点推定が既存の出力（out/stat6/summary.csv の SFT 割り当て n/N と、髄膜腫の 2 群の距離差の中央値）と一致することを確かめる。
 
 出す数字:
-1. 染めた集団（SFT 核陽性 20 対 記載のある髄膜腫 48）の ROC AUC と 95% 区間（症例単位のブートストラップ 1,000 回、群の中で復元抽出、seed 42）
+1. 染めた集団（SFT 核陽性 対 記載のある髄膜腫 48。SFT の例数は cases.csv から。2026-12-04 から 21 = 報告書の記載 20 ＋ 標本の見直し 1）の ROC AUC と 95% 区間（症例単位のブートストラップ 1,000 回、群の中で復元抽出、seed 42）
 2. 最近傍重心の判定（margin > 0 で SFT）の感度・特異度・PPV・NPV と件数（Wilson 95% 区間）
 3. 閾値を動かしたとき: SFT を 1 例も見逃さない最大の閾値（= SFT の最小の margin。margin ≥ 閾値で SFT）で髄膜腫側に置ける髄膜腫の数
    （= 感度 100% での特異度）、感度 95%（SFT の見逃しを floor(0.05 n) 例まで許す）でも同じ
-4. 比較: 院内の全例（SFT 22 対 髄膜腫 555）、記載の無い髄膜腫 507 対 SFT 核陽性 20
+4. 比較: 院内の全例（SFT 22 対 髄膜腫 555）、記載の無い髄膜腫 507 対 SFT 核陽性
 5. 参考: 記載のある髄膜腫 48 対 記載の無い髄膜腫 507 を margin で見分ける AUC（記載ありを陽性、margin が大きいほど SFT 寄り）と区間。
    サブタイプで層別した AUC = 同じサブタイプの中の（記載あり, 記載なし）の組だけで数えた一致の割合
    = Σ_s n_t,s · n_u,s · AUC_s / Σ_s n_t,s · n_u,s（組の数で重み付けしたサブタイプごとの AUC の平均。記載あり・なしが両方 1 例以上いるサブタイプ）。
@@ -39,9 +39,11 @@ from utils.loader import load_config
 
 N_BOOT = 1000
 Z95 = 1.959963984540054
-POPS = [("stained", "SFT STAT6+ (20) vs meningioma, STAT6 recorded (48)", ["SFT_STAT6pos"], ["Men_STAT6tested"]),
-        ("all", "All in-house: SFT (22) vs meningioma (555)", ["SFT_STAT6pos", "SFT_untested", "SFT_STAT6neg"], ["Men_STAT6tested", "Men_untested"]),
-        ("unstained", "SFT STAT6+ (20) vs meningioma, no STAT6 record (507)", ["SFT_STAT6pos"], ["Men_untested"])]
+# 見出しの例数は cases.csv から入れる（{p} = SFT の例数、{n} = 髄膜腫の例数）。SFT_STAT6pos には、報告書に記載は無いが
+# 診断時に染めた標本を著者が見直して核陽性を確かめた例（data/patho2/stat6_review.csv）を含む。
+POPS = [("stained", "SFT STAT6+ ({p}) vs meningioma, STAT6 recorded ({n})", ["SFT_STAT6pos"], ["Men_STAT6tested"]),
+        ("all", "All in-house: SFT ({p}) vs meningioma ({n})", ["SFT_STAT6pos", "SFT_untested", "SFT_STAT6neg"], ["Men_STAT6tested", "Men_untested"]),
+        ("unstained", "SFT STAT6+ ({p}) vs meningioma, no STAT6 record ({n})", ["SFT_STAT6pos"], ["Men_untested"])]
 
 
 def wilson(k: int, n: int) -> tuple[float, float]:
@@ -109,7 +111,7 @@ def main() -> None:
             t100, spec100 = threshold_spec(pos, neg, 0)
             miss95 = int(math.floor(0.05 * len(pos)))
             t95, spec95 = threshold_spec(pos, neg, miss95)
-            rows.append({"condition": cond, "population": key, "label": label, "n_sft": len(pos), "n_men": len(neg),
+            rows.append({"condition": cond, "population": key, "label": label.format(p=len(pos), n=len(neg)), "n_sft": len(pos), "n_men": len(neg),
                          "auc": auc, "auc_lo": lo, "auc_hi": hi, "tp": tp, "fn": fn, "tn": tn, "fp": fp,
                          "sensitivity": tp / len(pos), "specificity": tn / len(neg),
                          "ppv": tp / (tp + fp) if tp + fp else np.nan, "npv": tn / (tn + fn) if tn + fn else np.nan,
@@ -187,8 +189,8 @@ def write_md(out: Path, P: pd.DataFrame, S: pd.DataFrame, B: pd.DataFrame, C: pd
     L = ["# STAT6 を染めた症例の中での SFT 対 髄膜腫（stat6_within_stained.py）", "",
          "スコア = d(EBRAINS 髄膜腫重心) − d(EBRAINS SFT 重心)（> 0 で SFT）。群はレポート文の読み（group_text）。区間: AUC は症例単位のブートストラップ"
          " 1,000 回（seed 42）、比率は Wilson。", ""]
-    for key, label, _, _ in POPS:
-        L += [f"## {label}", "", "| 条件 | AUC [95%] | 感度 | 特異度 | PPV | NPV | 感度 100% の閾値で髄膜腫側 | 感度 95% の閾値で髄膜腫側 |",
+    for key, _, _, _ in POPS:
+        L += [f"## {P[P['population'] == key]['label'].iloc[0]}", "", "| 条件 | AUC [95%] | 感度 | 特異度 | PPV | NPV | 感度 100% の閾値で髄膜腫側 | 感度 95% の閾値で髄膜腫側 |",
               "|---|---|---|---|---|---|---|---|"]
         for _, r in P[P["population"] == key].iterrows():
             L.append(f"| {CONDITION_LABELS[r.condition]} | {r.auc:.3f} [{r.auc_lo:.3f}, {r.auc_hi:.3f}] | {frac(r.tp, r.n_sft)} | {frac(r.tn, r.n_men)} | "

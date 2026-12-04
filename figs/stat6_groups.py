@@ -41,7 +41,8 @@ def main() -> None:
         rec = {"群": ja, "n": n}
         for c in conds:
             r = s.loc[(g, c)]
-            rec[CONDITION_LABELS_JA[c]] = f"{int(r['n_sft_assigned'])}/{n}; {r['median']:.2f} [{r['q25']:.2f}, {r['q75']:.2f}]"
+            iqr = f" [{r['q25']:.2f}, {r['q75']:.2f}]" if n > 1 else ""   # 1 例の群は値だけ（四分位範囲を書かない）
+            rec[CONDITION_LABELS_JA[c]] = f"{int(r['n_sft_assigned'])}/{n}; {r['median']:.2f}{iqr}"
         records.append(rec)
     table = pd.DataFrame(records)
     table.to_csv(table_path(cfg, NAME, ".csv"), index=False)
