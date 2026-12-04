@@ -23,7 +23,7 @@
     元は同じ症例表）は、診断の行に grade の語がある 423 例で一致するが、語の無い Anaplastic を III と埋めているので使わない。
     grade 別の SFT 側の枚数と距離の差の中央値も出す。
 
-区間: 比率は Wilson、AUC はブートストラップ 1,000 回（seed 42。EBRAINS は患者単位、院内は 1 症例 = 1 患者）。
+区間: 比率は Wilson、AUC はブートストラップ 1,000 回（seed 42。2 施設とも患者単位。院内の患者は data/patho2/patients.csv、2026-12-04 から）。
 
 出力: output_dir/robustness_checks/{magnification.csv, magnification_reverse.csv, anaplastic.csv, by_subtype.csv, by_grade.csv,
       equal_weight.csv, equal_weight_by_subtype.csv, dendrogram_sensitivity.csv, stat6_adjusted.csv, stat6_by_year.csv, grade_counts.csv, summary.md}
@@ -141,6 +141,21 @@ def _strata(d: pd.DataFrame, by: list[str]) -> list[tuple[np.ndarray, np.ndarray
     return out
 
 
+def _strata_by_patient(d: pd.DataFrame, by: list[str]) -> list[tuple[list[np.ndarray], list[np.ndarray]]]:
+    """_strata と同じ層で、各群を患者ごとの値の配列のリストにしたもの（患者を単位に復元抽出するため）。"""
+    out = []
+    for _, g in d.groupby(by):
+        gp, gn = g[g["y"] == 1], g[g["y"] == 0]
+        if len(gp) and len(gn):
+            out.append(([v.to_numpy() for _, v in gp.groupby("patient")["margin"]],
+                        [v.to_numpy() for _, v in gn.groupby("patient")["margin"]]))
+    return out
+
+
+def _draw(clusters: list[np.ndarray], rng: np.random.Generator) -> np.ndarray:
+    return np.concatenate([clusters[i] for i in rng.integers(0, len(clusters), len(clusters))])
+
+
 def _weighted(strata: list[tuple[np.ndarray, np.ndarray]]) -> float:
     num = sum(len(p) * len(n) * _mwu_auc(p, n) for p, n in strata)
     den = sum(len(p) * len(n) for p, n in strata)
@@ -154,11 +169,11 @@ def stratified_auc(d: pd.DataFrame, by: list[str]) -> tuple[float, int, int]:
 
 
 def stratified_ci(d: pd.DataFrame, by: list[str], rng: np.random.Generator) -> tuple[float, float]:
-    """区間: 層 × 群の中で症例を復元抽出（stat6_within_stained.py と同じ考え方。使った層だけ）。"""
-    st = _strata(d, by)
+    """区間: 層 × 群の中で患者を復元抽出（stat6_within_stained.py と同じ考え方。使った層だけ。d に patient 列が要る）。"""
+    st = _strata_by_patient(d, by)
     v = np.empty(N_BOOT)
     for b in range(N_BOOT):
-        v[b] = _weighted([(rng.choice(p, len(p)), rng.choice(n, len(n))) for p, n in st])
+        v[b] = _weighted([(_draw(p, rng), _draw(n, rng)) for p, n in st])
     return float(np.quantile(v, 0.025)), float(np.quantile(v, 0.975))
 
 
@@ -385,7 +400,7 @@ def write_md(out, A, AR, B, BS, BG, C, CS, Dn, E, Y, YB, MG, G, U, ref, oth) -> 
     lab = CONDITION_LABELS
     L = ["# 査読で求められた確認（robustness_checks.py）", "",
          "距離の差 = d(学習側の髄膜腫の平均) − d(学習側の SFT の平均)、> 0 で SFT 側。比率は Wilson の 95% 区間、AUC の区間はブートストラップ 1,000 回"
-         "（seed 42、EBRAINS は患者単位）。", "",
+         "（seed 42、2 施設とも患者単位）。", "",
          "## (a) 倍率での層別（EBRAINS の平均で院内を判定）", "",
          "| 条件 | 対物 | SFT | 髄膜腫 | 感度 | 特異度 | AUC [95%] | STAT6 記載あり / なし（髄膜腫） | 記載あり 対 なしの AUC [95%] |", "|---|---|---|---|---|---|---|---|---|"]
     for r in A.itertuples():

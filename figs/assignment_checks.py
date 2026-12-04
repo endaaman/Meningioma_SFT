@@ -60,11 +60,11 @@ def main() -> None:
 
     mag = pd.read_csv(root / "magnification.csv")
     for r in mag[mag["condition"] == COND].itertuples():
-        name = "全例" if r.objective == "all" else f"対物 {r.objective.rstrip('x')} 倍で撮った症例"
+        name = "全標本" if r.objective == "all" else f"対物 {r.objective.rstrip('x')} 倍で撮った標本"
         binary(f"倍率での層別（{E} の平均で{'院内' if P == 'In-house' else P}を判定）", name, r)
     rev = pd.read_csv(root / "magnification_reverse.csv")
     for r in rev[rev["condition"] == COND].itertuples():
-        name = "院内の全例の平均" if r.train_objective == "all" else f"対物 {r.train_objective.rstrip('x')} 倍の症例だけの平均（SFT {r.n_train_sft} 例、髄膜腫 {r.n_train_men} 例）"
+        name = "院内の全標本の平均" if r.train_objective == "all" else f"対物 {r.train_objective.rstrip('x')} 倍の標本だけの平均（SFT {r.n_train_sft} 枚、髄膜腫 {r.n_train_men} 枚）"
         binary(f"倍率での層別（院内の平均で {E} を判定）", name, r)
     ew = pd.read_csv(root / "equal_weight.csv")
     for r in ew[ew["condition"] == COND].itertuples():
@@ -74,7 +74,7 @@ def main() -> None:
     # 層別なしとサブタイプだけの層別は stat6_separation の表（stat6_within_stained.py の出力）にあるので、ここには出さない（同じ量の区間が 2 通りにならないように）
     for r in st[(st["condition"] == COND) & ~st["stratified_by"].isin(["none", "subtype"])].itertuples():
         rec.append({"確認": "STAT6 の記載がある髄膜腫 対 記載の無い髄膜腫（院内、記載ありを陽性）",
-                    "設定": f"{STRATA_JA[r.stratified_by]}（{int(r.n_strata_used)} 層、記載あり {int(r.n_recorded_used)} 例）",
+                    "設定": f"{STRATA_JA[r.stratified_by]}（{int(r.n_strata_used)} 層、記載あり {int(r.n_recorded_used)} 枚）",
                     "SFT / 髄膜腫": DASH, "感度": DASH, "特異度": DASH, "Balanced accuracy": DASH, "AUC [95% 区間]": auc(r.auc, r.auc_lo, r.auc_hi)})
     table = pd.DataFrame(rec, columns=cols)
     table.to_csv(table_path(cfg, NAME, ".csv"), index=False)

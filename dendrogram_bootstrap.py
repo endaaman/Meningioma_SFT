@@ -4,7 +4,7 @@ dendrogram.py の pairs.csv（施設 × 組織型の平均ベクトルを Ward �
 隣り合う数 adjacent_pairs、最近傍が「同じ組織型・別施設」である群の数 nn_any_same_other）は点推定だけなので、
 施設ごとに患者を復元抽出して群平均 → Ward 連結 → pair_stats をやり直し、95% 区間（2.5 / 97.5 パーセンタイル）を出す。
 
-- 患者: EBRAINS は label.*.patient（1 患者に複数スライド）、patho2 は 1 症例 = 1 患者（lp_bootstrap._load_patients と同じ）。
+- 患者: 2 施設とも label.*.patient の対応表（1 患者に複数スライド。院内は 2026-12-04 から data/patho2/patients.csv、同じ患者の再発の標本を含む。lp_bootstrap._load_patients と同じ）。
 - 群の作り方は dendrogram.group_means と同じ（両施設にある組織型、例数の下限なし）。抽出で片方の施設から消えた
   組織型は、その回の群から外れる（n_subtypes が減る）。ペア数は残った群で数え、n_subtypes の分布も併せて出す。
 - 条件: utils.display.CONDITIONS_FIG3（補正なし / Macenko / GAN / ComBat / 平行移動）。回数・seed は config の

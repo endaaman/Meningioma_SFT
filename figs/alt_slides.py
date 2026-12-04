@@ -70,7 +70,7 @@ def main() -> None:
             if case in over_slide:
                 role = f"{used_block} 番目のブロックの標本を解析に使用"
             else:   # 採用する標本を替える前の規則で選んだ比べる相手。いまの誤判定例の図の SFT（d）とは別の症例
-                role = "比較のための例" + (f"。Supplementary {fig}d とは別の症例" if fig and fig.startswith("Fig S") else "")
+                role = "比較のための検体" + (f"。Supplementary {fig}d とは別の検体" if fig and fig.startswith("Fig S") else "")
             name = f"{name}（{stat6}、{role}）"
         for r in g.itertuples():
             margin = r.margin
@@ -78,10 +78,10 @@ def main() -> None:
                 assert abs(cohort.loc[case, "margin"] - r.margin) < 0.01, (name, cohort.loc[case, "margin"], r.margin)
                 margin = cohort.loc[case, "margin"]
             assert (margin > 0) == (r.assigned == "SFT")
-            rec.append({"症例": name, "標本（ブロック）": BLOCK_JA.get(r.block, r.block), "解析に使用": "○" if r.used else "",
+            rec.append({"検体": name, "標本（ブロック）": BLOCK_JA.get(r.block, r.block), "解析に使用": "○" if r.used else "",
                         "パッチ数": f"{int(r.n_patches):,}", "距離の差": f"{margin:+.2f}".replace("-", "−"), "割り当て": SIDE_JA[r.assigned]})
     table = pd.DataFrame(rec)
-    assert len(table) == 19 and table["症例"].nunique() == 5, (len(table), table["症例"].nunique())
+    assert len(table) == 19 and table["検体"].nunique() == 5, (len(table), table["検体"].nunique())
     table.to_csv(table_path(cfg, NAME, ".csv"), index=False)
     cols = list(table.columns)
     lines = ["| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]

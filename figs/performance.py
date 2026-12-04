@@ -149,7 +149,7 @@ def main() -> None:
         lines.append("| " + " | ".join(cells) + " |")
     lines += ["", ": 施設間の分類性能（最近傍重心法: 学習施設の SFT・髄膜腫の平均ベクトルのうち近い方に割り当てる。訓練・閾値なし）。"
               + ("感度・特異度・PPV・NPV" if main_table else "accuracy・感度・特異度")
-              + "は 該当数/例数 [Wilson score 95% CI]（スライドを独立とした二項比率の区間）、"
+              + "は 該当数/枚数 [Wilson score 95% CI]（スライドを独立とした二項比率の区間）、"
               f"その他は点推定 [95% CI]（テスト側施設の患者単位 bootstrap、{n_boot} 回）。"
               "感度は SFT を陽性とした値。AUC のスコアは d(髄膜腫平均) − d(SFT 平均)。"
               "色正規化（Macenko）= 院内のパッチを Macenko 法で EBRAINS の染色に合わせてから埋め込みを作り直したもの"

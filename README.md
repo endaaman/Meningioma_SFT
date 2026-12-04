@@ -241,7 +241,7 @@ embedding:
     gan:        path/to/gan/site_b
     tile_model: conch15_768
 ```
-- `patient`（`case_id,patient_id`）は任意。`lp.py` の train/val split を患者単位にするのに使い、無い施設は 1 症例 = 1 患者とみなす。EBRAINS は 1 患者に複数スライド（再発標本など）があるため必須で、`annotation.csv` の `uuid` 先頭 8 桁（= case_id）→ `pat_id` で作る。
+- `patient`（`case_id,patient_id`）は任意。患者単位のブートストラップ（`lp_bootstrap._load_patients` を使う `nc.py`・`knn.py`・`dendrogram_bootstrap.py`・`robustness_checks.py`・`review_noa_checks.py`・`stat6_within_stained.py`）、Table 1 の患者数（`dataset.py`）、`lp.py` の train/val split に使い、無い施設は 1 症例 = 1 患者とみなす。EBRAINS は 1 患者に複数スライド（再発標本など）があるため必須で、`annotation.csv` の `uuid` 先頭 8 桁（= case_id）→ `pat_id` で作る。院内（patho2）も同じ患者の再発などの標本を含むので指定する（`data/patho2/patients.csv`: case_id, patient_id, source。577 枚・536 患者。病理部門の一覧の氏名と生年月日の照合から作った匿名の対応表、2026-12-04。それより前の出力は院内を 1 症例 = 1 患者として計算している）。
 - HDF5 ファイルは **variant ごとに別ディレクトリ**（`embedding.*.original` / `.gan` / `.centroid`）に配置する。3 variant は同じキー `{tile_model}/aggregates/titan/feature` に slide embedding を書くため、同一 HDF5 に共存させられない。
 
 ```

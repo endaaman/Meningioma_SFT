@@ -6,10 +6,11 @@ label:
   site_a:
     label:   path/to/site_a/case_labels.csv
     subtype: path/to/site_a/case_subtypes.csv
-    patient: path/to/site_a/case_patients.csv   # 任意。case_id,patient_id。無ければ 1 症例 = 1 患者（lp.py の val split に使う）
+    patient: path/to/site_a/case_patients.csv   # 任意。case_id,patient_id。無ければ 1 症例 = 1 患者（患者単位のブートストラップと lp.py の val split に使う）
   site_b:
     label:   path/to/site_b/case_labels.csv
     subtype: path/to/site_b/case_subtypes.csv
+    patient: path/to/site_b/case_patients.csv   # 同上。本稿では 2 施設とも指定する（EBRAINS = data/ebrains/patients.csv、院内 = data/patho2/patients.csv: 577 標本・536 患者、同じ患者の再発の標本を含む。氏名と生年月日の照合から作った匿名の対応表）
 
 # ---- 埋め込み ----
 embedding:

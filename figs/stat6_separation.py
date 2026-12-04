@@ -26,11 +26,12 @@ NAME = "stat6_separation"
 Z95 = 1.959963984540054
 DASH = "—"
 # populations.csv の population → 表の行の名前（例数は CSV から入れる）
-POPS = [("stained", "院内、STAT6 の記載がある症例: SFT（STAT6 核陽性）{p} 例 対 髄膜腫（STAT6 記載あり、核陰性）{n} 例"),
-        ("all", "院内、全例: SFT {p} 例 対 髄膜腫 {n} 例")]
+# 2026-12-04: 院内は 1 行 = 1 枚の標本（同じ患者の再発の標本を含む）なので、「例」ではなく枚数と患者数で書く（患者数は populations.csv に列があるときだけ）
+POPS = [("stained", "院内、STAT6 の記載がある標本: SFT（STAT6 核陽性）{p} 枚{pp} 対 髄膜腫（STAT6 記載あり、核陰性）{n} 枚{np}"),
+        ("all", "院内、全標本: SFT {p} 枚{pp} 対 髄膜腫 {n} 枚{np}")]
 REVERSE = "In-house → EBRAINS"   # ppv_npv_confusion.csv の direction（院内の平均で EBRAINS を判定）
 REVERSE_JA = "逆向き（院内の平均で EBRAINS を判定）: SFT {p} 枚 対 髄膜腫 {n} 枚"
-MEN_JA = "院内の髄膜腫: STAT6 記載あり {p} 例 対 記載なし {n} 例（記載ありを陽性）"
+MEN_JA = "院内の髄膜腫: STAT6 記載あり {p} 枚{pp} 対 記載なし {n} 枚{np}（記載ありを陽性）"
 
 
 def wilson(k: int, n: int) -> tuple[float, float]:
@@ -44,6 +45,11 @@ def wilson(k: int, n: int) -> tuple[float, float]:
 def frac(k: int, n: int) -> str:
     lo, hi = wilson(k, n)
     return f"{k}/{n} = {k / n:.3f} [{lo:.3f}, {hi:.3f}]"
+
+
+def pts(r: pd.Series, col: str) -> str:
+    """患者数の添え書き（列があるときだけ）。"""
+    return f"（{int(r[col])} 患者）" if col in r.index and pd.notna(r[col]) else ""
 
 
 def auc(v: float, lo: float, hi: float) -> str:
@@ -62,14 +68,15 @@ def main() -> None:
     conds = [c for c in CONDITIONS_FIG3 if c in men.index]
 
     cols = ["集団", "条件", "AUC [95% 区間]", "サブタイプで層別した AUC [95% 区間]", "感度", "特異度", "PPV", "NPV",
-            "SFT を 1 例も見逃さない閾値で髄膜腫側に置けた髄膜腫"]
+            "SFT を 1 枚も見逃さない閾値で髄膜腫側に置けた髄膜腫"]
     records = []
     for pop, ja in POPS:
         for c in conds:
             r = pops.loc[(pop, c)]
             tp, fn, tn, fp, n_men = (int(r[k]) for k in ("tp", "fn", "tn", "fp", "n_men"))
             assert tp + fn == int(r["n_sft"]) and tn + fp == n_men
-            records.append({"集団": ja.format(p=int(r["n_sft"]), n=n_men), "条件": CONDITION_LABELS_JA[c],
+            records.append({"集団": ja.format(p=int(r["n_sft"]), n=n_men, pp=pts(r, "n_sft_patients"), np=pts(r, "n_men_patients")),
+                            "条件": CONDITION_LABELS_JA[c],
                             cols[2]: auc(r["auc"], r["auc_lo"], r["auc_hi"]), cols[3]: DASH,
                             "感度": frac(tp, tp + fn), "特異度": frac(tn, tn + fp),
                             "PPV": frac(tp, tp + fp), "NPV": frac(tn, tn + fn),
@@ -82,7 +89,8 @@ def main() -> None:
                         "PPV": frac(tp, tp + fp), "NPV": frac(tn, tn + fn), cols[8]: DASH})
     for c in conds:
         r = men.loc[c]
-        records.append({"集団": MEN_JA.format(p=int(r["n_tested"]), n=int(r["n_untested"])), "条件": CONDITION_LABELS_JA[c],
+        records.append({"集団": MEN_JA.format(p=int(r["n_tested"]), n=int(r["n_untested"]), pp=pts(r, "n_tested_patients"),
+                                              np=pts(r, "n_untested_patients")), "条件": CONDITION_LABELS_JA[c],
                         cols[2]: auc(r["auc"], r["auc_lo"], r["auc_hi"]),
                         cols[3]: auc(r["auc_stratified"], r["auc_stratified_lo"], r["auc_stratified_hi"]),
                         "感度": DASH, "特異度": DASH, "PPV": DASH, "NPV": DASH, cols[8]: DASH})
@@ -92,15 +100,15 @@ def main() -> None:
     lines = ["| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
     lines += ["| " + " | ".join(str(r[c]) for c in cols) + " |" for _, r in table.iterrows()]
     n_sub = int(men.loc[conds[0], "n_subtypes_used"])
-    lines += ["", ": STAT6 を染めた症例の中での SFT と髄膜腫の分離。"
+    lines += ["", ": STAT6 の記載がある標本の中での SFT と髄膜腫の分離。"
               "院内の各スライドの値は、EBRAINS の髄膜腫の平均までの距離から SFT の平均までの距離を引いたもの（正なら SFT 側。Supplementary Table S3 と同じ値）。"
-              "感度、特異度、PPV、NPV は SFT を陽性とし、値が正のスライドを SFT と判定したときの該当数 / 例数 [Wilson の 95% 区間]。"
-              "AUC の区間は症例を単位としたブートストラップ（1,000 回、群の中で復元抽出）。"
-              "最後の列は、SFT の値の最小値を閾値にしたとき（SFT を 1 例も見逃さない）に髄膜腫側に置けた髄膜腫の数で、閾値を同じデータから選んでいるので楽観的な値である。"
+              "感度、特異度、PPV、NPV は SFT を陽性とし、値が正のスライドを SFT と判定したときの該当数 / 枚数 [Wilson の 95% 区間]。"
+              "AUC の区間は患者を単位としたブートストラップ（1,000 回、群の中で患者を復元抽出）。"
+              "最後の列は、SFT の値の最小値を閾値にしたとき（SFT を 1 枚も見逃さない）に髄膜腫側に置けた髄膜腫の数で、閾値を同じデータから選んでいるので楽観的な値である。"
               "逆向きは院内の SFT・髄膜腫の平均で EBRAINS のスライドを判定したもので、AUC は Supplementary Table S1 に示す。"
               "髄膜腫の 2 群の行は、STAT6 の記載がある髄膜腫と記載の無い髄膜腫を同じ値で見分けたときの AUC（0.5 で区別なし）。"
-              f"サブタイプで層別した AUC は、同じサブタイプの中の（記載あり、記載なし）の組だけで数えた一致の割合で、両方の群に 1 例以上あるサブタイプ（{n_sub}）を用いた"
-              "（区間はサブタイプと群の中で症例を復元抽出）。 {#tbl:stat6_separation}"]
+              f"サブタイプで層別した AUC は、同じサブタイプの中の（記載あり、記載なし）の組だけで数えた一致の割合で、両方の群に 1 枚以上あるサブタイプ（{n_sub}）を用いた"
+              "（区間はサブタイプと群の中で患者を復元抽出）。 {#tbl:stat6_separation}"]
     path = table_path(cfg, NAME, ".md")
     path.write_text("\n".join(lines) + "\n")
     print(f"  saved: {table_path(cfg, NAME, '.csv')} / {path.name}")

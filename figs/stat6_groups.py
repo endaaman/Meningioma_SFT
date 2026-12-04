@@ -52,7 +52,7 @@ def main() -> None:
     lines += ["| " + " | ".join(str(r[c]) for c in head) + " |" for _, r in table.iterrows()]
     ref_d, site_d = SITE_DISPLAY.get(ref, ref), SITE_DISPLAY.get(site, site)
     lines += ["", f": STAT6 免疫染色の状態別にみた {site_d} スライドの最近傍重心法の結果。"
-              f"各セルは SFT に割り当てられた数 / 群の例数; 距離差 d(髄膜腫重心) − d(SFT 重心) の中央値 [IQR]"
+              f"各セルは SFT に割り当てられた数 / 群の枚数; 距離差 d(髄膜腫重心) − d(SFT 重心) の中央値 [IQR]"
               f"（重心は {ref_d} の SFT・髄膜腫の平均ベクトル。> 0 で SFT 側）。"
               "群は病理レポート本文の STAT6 の記載から読んだもの（SFT の STAT6 核陽性 / 記載なし、髄膜腫の STAT6 の記載あり / なし。"
               "記載が無いことは未施行と同じではない。記載ありの髄膜腫はいずれも核陰性）。"

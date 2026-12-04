@@ -66,7 +66,7 @@ def main() -> None:
     lines += ["", f": 施設間の分類性能（スライド単位の k 近傍法: 評価施設の各スライドを、学習施設のスライドのうちユークリッド距離で近い "
               f"k 枚の多数決で SFT / 髄膜腫に割り当てる。訓練・閾値なし）。最近傍重心法（Table S1）が平均ベクトルに依存するのに対し、"
               f"平均を使わない対照。主な k は {K_MAIN}、k = {k_others} は感度分析。"
-              "accuracy・感度・特異度は 該当数/例数 [Wilson score 95% CI]、"
+              "accuracy・感度・特異度は 該当数/枚数 [Wilson score 95% CI]、"
               f"その他は点推定 [95% CI]（テスト側施設の患者単位 bootstrap、{n_boot} 回）。"
               "感度は SFT を陽性とした値。AUC のスコアは k 近傍のうち SFT の割合（k = 1 では 0/1 なので AUC は balanced accuracy に一致）。"
               "条件は Table S1 と同じ 5 つ。 {#tbl:knn_performance}"]

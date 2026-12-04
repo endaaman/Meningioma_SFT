@@ -31,7 +31,7 @@
 - 画像レベルの補正は 2 つ（GAN・Macenko）とも patho2 → EBRAINS の向きだけ。Macenko の目標は EBRAINS 全スライドから推定した 1 組（`out/macenko/target.npz`）で、スライドごとには合わせない。
 - スライドエンコーダは TITAN のみ。集約器の対照として CONCH パッチ埋め込みの単純平均（`meanpool.py`、`data/{site}/meanpool/{variant}/`、`load_data(..., aggregator="mean")`）を Supplementary の表だけに出す（幾何の数値は Results 本文）。本文の図表は TITAN。paper1/v2・v3 では 2026-12-04 にこの表（`meanpool_comparison`）と施設差の解析の図表を登録から外した（2 本目に回す。`figs/__init__.py` の `P1_V2_UNREGISTERED`）。
 - 施設 `ebrains` が基準（reference、補正しない側）。GAN は patho2 → EBRAINS の向きだけを使う（元コード: https://github.com/S-murakami1/wsi_gan、その設定のまま）。
-- 乱数は固定（seed 42）、学習は決定的。患者単位で分割（EBRAINS は `data/ebrains/patients.csv`、patho2 は 1 症例 = 1 患者）。
+- 乱数は固定（seed 42）、学習は決定的。患者単位で分割・復元抽出する（config の `label.<site>.patient`。EBRAINS は `data/ebrains/patients.csv`、patho2 は `data/patho2/patients.csv`）。**patho2 は 1 症例 = 1 患者ではない**: 577 枚は 536 患者の標本で、同じ患者の再発などの検体が別の病理番号で入っている（SFT は 22 枚・16 患者）。対応表は病理部門の一覧の氏名と生年月日の照合から作った匿名の番号（2026-12-04。作り方と限界は `paper1/decisions.md`）。氏名入りの一覧は repo にも Sync にも置かない。原稿では院内も「枚（標本）と患者」で書く。
 
 ## 図表
 

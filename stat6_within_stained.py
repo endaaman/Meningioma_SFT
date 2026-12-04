@@ -8,7 +8,8 @@
 最初に、点推定が既存の出力（out/stat6/summary.csv の SFT 割り当て n/N と、髄膜腫の 2 群の距離差の中央値）と一致することを確かめる。
 
 出す数字:
-1. 染めた集団（SFT 核陽性 対 記載のある髄膜腫 48。SFT の例数は cases.csv から。2026-12-04 から 21 = 報告書の記載 20 ＋ 標本の見直し 1）の ROC AUC と 95% 区間（症例単位のブートストラップ 1,000 回、群の中で復元抽出、seed 42）
+1. 染めた集団（SFT 核陽性 対 記載のある髄膜腫 48。SFT の例数は cases.csv から。2026-12-04 から 21 = 報告書の記載 20 ＋ 標本の見直し 1）の ROC AUC と 95% 区間（患者単位のブートストラップ 1,000 回、群の中で患者を復元抽出、seed 42。
+   患者は label.patho2.patient の対応表。2026-12-04 から。それまでは 1 標本 = 1 患者として抽出していた）
 2. 最近傍重心の判定（margin > 0 で SFT）の感度・特異度・PPV・NPV と件数（Wilson 95% 区間）
 3. 閾値を動かしたとき: SFT を 1 例も見逃さない最大の閾値（= SFT の最小の margin。margin ≥ 閾値で SFT）で髄膜腫側に置ける髄膜腫の数
    （= 感度 100% での特異度）、感度 95%（SFT の見逃しを floor(0.05 n) 例まで許す）でも同じ
@@ -16,7 +17,7 @@
 5. 参考: 記載のある髄膜腫 48 対 記載の無い髄膜腫 507 を margin で見分ける AUC（記載ありを陽性、margin が大きいほど SFT 寄り）と区間。
    サブタイプで層別した AUC = 同じサブタイプの中の（記載あり, 記載なし）の組だけで数えた一致の割合
    = Σ_s n_t,s · n_u,s · AUC_s / Σ_s n_t,s · n_u,s（組の数で重み付けしたサブタイプごとの AUC の平均。記載あり・なしが両方 1 例以上いるサブタイプ）。
-   区間はサブタイプ × 群の中で症例を復元抽出（1,000 回）
+   区間はサブタイプ × 群の中で患者を復元抽出（1,000 回）
 6. 既存の混同行列（out/nc/binary/confusion.csv = v3 Fig 6・Table S4 の元）から、条件 × 方向ごとの PPV・NPV（SFT を陽性、Wilson 区間）
 
 出力: output_dir/stat6_within_stained/{populations.csv, stained_vs_unstained.csv, stained_vs_unstained_by_subtype.csv, ppv_npv_confusion.csv,
@@ -34,6 +35,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
+from lp_bootstrap import _load_patients
 from utils.display import CONDITION_LABELS, CONDITIONS_FIG3
 from utils.loader import load_config
 
@@ -61,10 +63,21 @@ def frac(k: int, n: int) -> str:
     return f"{k}/{n} = {k / n:.3f} [{lo:.3f}, {hi:.3f}]" if n else "—"
 
 
-def boot_auc(pos: np.ndarray, neg: np.ndarray, rng: np.random.Generator) -> tuple[float, float]:
+def by_patient(values: np.ndarray, patients: np.ndarray) -> list[np.ndarray]:
+    """患者ごとの値の配列のリスト（患者を単位に復元抽出するため。院内は同じ患者の再発の標本を含む）。"""
+    return [values[patients == p] for p in pd.unique(patients)]
+
+
+def draw(clusters: list[np.ndarray], rng: np.random.Generator) -> np.ndarray:
+    """患者を同数だけ復元抽出して、その患者の標本の値を全部つなぐ。"""
+    return np.concatenate([clusters[i] for i in rng.integers(0, len(clusters), len(clusters))])
+
+
+def boot_auc(pos: list[np.ndarray], neg: list[np.ndarray], rng: np.random.Generator) -> tuple[float, float]:
+    """pos / neg は by_patient の出力。群の中で患者を復元抽出する。"""
     v = np.empty(N_BOOT)
     for b in range(N_BOOT):
-        p, n = rng.choice(pos, len(pos)), rng.choice(neg, len(neg))
+        p, n = draw(pos, rng), draw(neg, rng)
         v[b] = roc_auc_score(np.r_[np.ones(len(p)), np.zeros(len(n))], np.r_[p, n])
     return float(np.quantile(v, 0.025)), float(np.quantile(v, 0.975))
 
@@ -81,7 +94,9 @@ def main() -> None:
     out = out_root / "stat6_within_stained"
     out.mkdir(parents=True, exist_ok=True)
     c = pd.read_csv(out_root / "stat6" / "cases.csv")
-    c = c[c["centroid_site"] == "ebrains"]
+    c = c[c["centroid_site"] == "ebrains"].copy()
+    # 患者（label.patho2.patient の対応表。無ければ 1 標本 = 1 患者）。区間は患者を単位に出す
+    c["patient"] = _load_patients(cfg, cfg.get("stat6", {}).get("site", "patho2"), c["case_id"].astype(str)).to_numpy()
     summ = pd.read_csv(out_root / "stat6" / "summary.csv")
     summ = summ[(summ["grouping"] == "text") & (summ["centroid_site"] == "ebrains")].set_index(["group", "condition"])
 
@@ -101,17 +116,22 @@ def main() -> None:
     for cond in CONDITIONS_FIG3:
         d = c[c["condition"] == cond]
         for key, label, pos_g, neg_g in POPS:
-            pos = d.loc[d["group_text"].isin(pos_g), "margin"].to_numpy()
-            neg = d.loc[d["group_text"].isin(neg_g), "margin"].to_numpy()
+            dp, dn = d[d["group_text"].isin(pos_g)], d[d["group_text"].isin(neg_g)]
+            pos, neg = dp["margin"].to_numpy(), dn["margin"].to_numpy()
             rng = np.random.default_rng(42)
             auc = roc_auc_score(np.r_[np.ones(len(pos)), np.zeros(len(neg))], np.r_[pos, neg])
-            lo, hi = boot_auc(pos, neg, rng)
+            lo, hi = boot_auc(by_patient(pos, dp["patient"].to_numpy()), by_patient(neg, dn["patient"].to_numpy()), rng)
+            # 患者単位: その患者の標本がすべて正しい側に割り当てられた患者の数
+            sft_pt = dp.groupby("patient")["margin"].agg(lambda m: bool((m > 0).all()))
+            men_pt = dn.groupby("patient")["margin"].agg(lambda m: bool((m <= 0).all()))
             tp, fn = int((pos > 0).sum()), int((pos <= 0).sum())
             tn, fp = int((neg <= 0).sum()), int((neg > 0).sum())
             t100, spec100 = threshold_spec(pos, neg, 0)
             miss95 = int(math.floor(0.05 * len(pos)))
             t95, spec95 = threshold_spec(pos, neg, miss95)
             rows.append({"condition": cond, "population": key, "label": label.format(p=len(pos), n=len(neg)), "n_sft": len(pos), "n_men": len(neg),
+                         "n_sft_patients": len(sft_pt), "n_men_patients": len(men_pt),
+                         "sft_patients_all_sft_side": int(sft_pt.sum()), "men_patients_all_men_side": int(men_pt.sum()),
                          "auc": auc, "auc_lo": lo, "auc_hi": hi, "tp": tp, "fn": fn, "tn": tn, "fp": fp,
                          "sensitivity": tp / len(pos), "specificity": tn / len(neg),
                          "ppv": tp / (tp + fp) if tp + fp else np.nan, "npv": tn / (tn + fn) if tn + fn else np.nan,
@@ -128,8 +148,8 @@ def main() -> None:
         d["y"] = (d["group_text"] == "Men_STAT6tested").astype(int)
         auc = roc_auc_score(d["y"], d["margin"])
         rng = np.random.default_rng(42)
-        t_, u_ = d.loc[d["y"] == 1, "margin"].to_numpy(), d.loc[d["y"] == 0, "margin"].to_numpy()
-        lo, hi = boot_auc(t_, u_, rng)
+        lo, hi = boot_auc(by_patient(d.loc[d["y"] == 1, "margin"].to_numpy(), d.loc[d["y"] == 1, "patient"].to_numpy()),
+                          by_patient(d.loc[d["y"] == 0, "margin"].to_numpy(), d.loc[d["y"] == 0, "patient"].to_numpy()), rng)
         subs = [s for s, g in d.groupby("subtype") if g["y"].sum() >= 1 and (g["y"] == 0).sum() >= 1]
 
         def strat(dd: pd.DataFrame) -> float:
@@ -143,11 +163,15 @@ def main() -> None:
             return num / den
         sa = strat(d)
         groups = {(s, y): d[(d["subtype"] == s) & (d["y"] == y)] for s in subs for y in (0, 1)}
+        # サブタイプ × 群の中で患者を復元抽出（clusters = 各層の、患者ごとの行の位置）
+        clusters = [by_patient(np.arange(len(g)), g["patient"].to_numpy()) for g in groups.values()]
         v = np.empty(N_BOOT)
         rng = np.random.default_rng(42)
         for b in range(N_BOOT):
-            v[b] = strat(pd.concat([g.sample(len(g), replace=True, random_state=rng.integers(1 << 31)) for g in groups.values()]))
-        srows.append({"condition": cond, "n_tested": int(d["y"].sum()), "n_untested": int((d["y"] == 0).sum()), "auc": auc, "auc_lo": lo,
+            v[b] = strat(pd.concat([g.iloc[draw(cl, rng)] for g, cl in zip(groups.values(), clusters)]))
+        srows.append({"condition": cond, "n_tested": int(d["y"].sum()), "n_untested": int((d["y"] == 0).sum()),
+                      "n_tested_patients": int(d.loc[d["y"] == 1, "patient"].nunique()),
+                      "n_untested_patients": int(d.loc[d["y"] == 0, "patient"].nunique()), "auc": auc, "auc_lo": lo,
                       "auc_hi": hi, "auc_stratified": sa, "auc_stratified_lo": float(np.quantile(v, 0.025)),
                       "auc_stratified_hi": float(np.quantile(v, 0.975)), "n_subtypes_used": len(subs),
                       "n_tested_in_used_subtypes": int(d[d["subtype"].isin(subs)]["y"].sum())})

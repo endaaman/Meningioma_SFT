@@ -164,7 +164,7 @@ def build(cfg: dict) -> plt.Figure:
     _boxes(ax_b, data_b, [lab for _, lab in groups], [SFT_COLOR, SFT_COLOR, MEN_COLOR, MEN_COLOR])
     marked = _mark(ax_b, cfg, inhouse, [g for g, _ in groups])
     ax_b.set_ylabel("d(meningioma) − d(SFT)   (> 0: SFT side)", fontsize=FONT - 1)
-    ax_b.set_title(f"{SITE_DISPLAY.get(site, site)} cases\n({SITE_DISPLAY.get(ref, ref)} centroids)", fontsize=FONT)
+    ax_b.set_title(f"{SITE_DISPLAY.get(site, site)} slides\n({SITE_DISPLAY.get(ref, ref)} centroids)", fontsize=FONT)   # 院内も 1 点 = 1 枚（同じ患者の複数の標本を含む。2026-12-04 までは "cases"）
     panel(ax_b, "b", x=-0.16)
 
     ax_c = fig.add_subplot(right[0, 1], sharey=ax_b)
@@ -199,7 +199,7 @@ def build(cfg: dict) -> plt.Figure:
                  label=f"All other slides (● {SITE_DISPLAY.get(ref, ref)}, ■ {SITE_DISPLAY.get(site, site)})")]
     if marked:
         h2.append(Line2D([0], [0], marker="o", mfc="none", mec="black", mew=0.9, ls="none", markersize=5,
-                         label=f"Cases shown in Supplementary {marked}" if marked.startswith("Fig S") else f"Cases shown in {marked}"))
+                         label=f"Slides shown in Supplementary {marked}" if marked.startswith("Fig S") else f"Slides shown in {marked}"))
     leg2 = ax_l.legend(handles=h2, loc="upper left", bbox_to_anchor=(0.52, 1.0), ncol=2, frameon=False, title="SFT and other slides",
                        title_fontsize=FONT - 1, handlelength=1.0, columnspacing=1.0, handletextpad=0.4, borderaxespad=0, fontsize=FONT - 1)
     leg2._legend_box.align = "left"

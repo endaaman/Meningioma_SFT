@@ -115,8 +115,10 @@ def _demographics(cfg: dict, ds: str, cases: pd.DataFrame) -> dict[str, str]:
         return {"age": "—", "sex": "—"}
     ann = pd.read_csv(path)
     ann["case_id"] = ann["uuid"].str[:8]
-    d = cases[["case_id"]].merge(ann[["case_id", "pat_id", "age", "sex"]], on="case_id", how="left")
-    per_pt = d.sort_values("age").groupby("pat_id").agg(age=("age", "first"), sex=("sex", "first"))
+    d = cases[["case_id", "patient_id"]].merge(ann[["case_id", "age", "sex"]], on="case_id", how="left")
+    # 患者は label.<ds>.patient の対応表で数える（年齢・性別の CSV の pat_id は使わない。院内の CSV は pat_id = 症例番号で、
+    # 同じ患者の再発の標本が別の行になっているため。2026-12-04）。複数の標本がある患者は最も若い年齢。
+    per_pt = d.sort_values("age").groupby("patient_id").agg(age=("age", "first"), sex=("sex", "first"))
     q1, med, q3 = np.nanquantile(per_pt["age"], [0.25, 0.5, 0.75])
     n_m = int((per_pt["sex"] == "male").sum())
     n_f = int((per_pt["sex"] == "female").sum())
