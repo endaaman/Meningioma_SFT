@@ -95,7 +95,7 @@ figs/                # 論文の図表を out/ の解析結果から組み立て
   misassigned_cases.py # Supplementary の図（paper1/v2・v3）: 診断と反対側に割り当てられた院内の症例の組織像。out/misassigned_cases/ を読んで組むだけ（パッチの差し替えは PICK）
   sft_separation.py    # 本文の図（paper1/v2・v3）: SFT と髄膜腫の分離と STAT6 の記載（a UMAP 補正なし、b 院内の距離の差を STAT6 の 4 群で、c EBRAINS の距離の差を SFT / Anaplastic / ほかの髄膜腫で。b の印は misassigned_cases の図の段）。既存の出力を読んで数を突き合わせるだけ
   excluded_patient_histology.py  # 本文の図（paper1/v2・v3）: 除外した EBRAINS の 1 患者の 3 枚の UMAP 上の位置と HE（out/excluded_patient/ を読んで組むだけ。パッチの差し替えは PICK）
-  subtype_dendrograms.py  # 本文の図（paper1/v3 だけ）: サブタイプの構造。樹形図 3 段（補正なし / 平行移動 / ComBat。見出しの数は髄膜腫の 12 群の数え方）。5 条件の UMAP と指標は umap_harmonization
+  subtype_dendrograms.py  # 本文の図（paper1/v3 だけ）: サブタイプの構造。UMAP 3 枚（a–c）と樹形図 3 段（d–f）を補正なし / 平行移動 / ComBat で（見出しの数は髄膜腫の 12 群の数え方）。5 条件の UMAP と指標は umap_harmonization
   subtype_alignment.py # 本文の図（paper1/v2 だけ。v3 では subtype_dendrograms に置き換えた）: サブタイプの構造。UMAP と樹形図を補正なし / 平行移動の 2 条件で（4 条件の樹形図は subtype_structure、5 条件の UMAP は umap_harmonization）
   alt_slides.py        # Supplementary の表（paper1/v2・v3）: 同じ症例の別の HE 標本での距離の差と割り当て（out/alt_slides/slides.csv、5 症例 19 枚。症例番号は出さない）
   subtype_structure_checks.py  # Supplementary の表（paper1/v2・v3）: サブタイプの構造の確認（out/review_noa_checks/ を並べるだけ）

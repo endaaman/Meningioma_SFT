@@ -194,7 +194,7 @@ P1_V2_UNREGISTERED = list(P1_V1_UNREGISTERED) + [
 P1_V3_MAIN = [
     "tissue",                       # Fig 1 組織パッチと色の定量
     "sft_separation",               # Fig 2 SFT と髄膜腫の分離と STAT6 の記載（UMAP ＋ 距離の差 2 方向）
-    "subtype_dendrograms",          # Fig 3 サブタイプの構造（樹形図 3 段: 補正なし / 平行移動 / ComBat）
+    "subtype_dendrograms",          # Fig 3 サブタイプの構造（UMAP 3 枚 ＋ 樹形図 3 段: 補正なし / 平行移動 / ComBat）
 ]
 P1_V3_TABLES = [
     "cohort_grades",        # Table 1 データセット（grade の内訳つき）
