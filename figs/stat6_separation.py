@@ -47,6 +47,8 @@ def frac(k: int, n: int) -> str:
 
 
 def auc(v: float, lo: float, hi: float) -> str:
+    if v > 1 - 1e-12 and hi - lo < 5e-4:   # 2 群が重ならないとき、ブートストラップの区間は 1 点に潰れて区間として読めない
+        return "1.000（重なりなし）"
     return f"{v:.3f} [{lo:.3f}, {hi:.3f}]"
 
 

@@ -28,7 +28,7 @@ def main() -> None:
     tab = sft_table(cfg, "centroid")
     fig, ax = plt.subplots(figsize=(3.2, 3.6))
     sft_distance_bar.draw_raw(ax, tab, cfg, fontsize=FONT)
-    ax.set_xlabel("Normalized distance to SFT\n(euc_mean, within site)", fontsize=FONT)
+    ax.set_xlabel("Normalized distance to SFT\n(between group means, within cohort)", fontsize=FONT)
     ax.set_xlim(0, None)
     handles, labels = ax.get_legend_handles_labels()
     ax.get_legend().remove()

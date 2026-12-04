@@ -42,13 +42,33 @@ PATCH_BAR_UM = 100    # 強拡大のスケールバー
 MARGIN_PATCHES = 1.0  # 弱拡大を切り出すときの余白（パッチの辺の長さを 1 として）
 
 
-def _title(r: pd.Series) -> str:
+def _title(r: pd.Series, recorded: bool = True) -> str:
+    """見出し。recorded = False は、診断の行に grade の記載が無い例（診断名から grade を補わない。Table 1 と同じ扱い）。"""
     dx = "SFT" if r.diagnosis == "SFT" else r.subtype
-    grade = f", CNS WHO grade {int(r.grade)}" if pd.notna(r.grade) else ""
+    grade = (f", CNS WHO grade {int(r.grade)}" if pd.notna(r.grade) else "") if recorded else ", grade not recorded"
     side = "the SFT side" if r.assigned == "SFT" else "the meningioma side"
     verdict = "assigned to" if r.assigned != r.diagnosis else "correctly assigned to"
     diff = f"{r.margin:+.2f}".replace("-", "−")
     return f"{dx}{grade}; STAT6 {r.stat6} — {verdict} {side} (distance difference {diff})"
+
+
+def _grade_not_recorded(cfg: dict, cases: pd.DataFrame, keys: list[tuple]) -> set[tuple]:
+    """診断の行に grade の記載が無い行（cases.csv の grade は、記載が無い Anaplastic を 3、Atypical を 2 と補った値なので、
+    記録にある grade 別の数 out/robustness_checks/by_grade.csv と突き合わせて決める）。
+    SFT 側に割り当てられた院内の髄膜腫が by_grade.csv で「grade 3: 0 例、記載なし: Anaplastic の数」のとき、Anaplastic の行は記載なし。
+    by_grade.csv が無い、または数が合わないときは空（すべて記載ありとして出す）。"""
+    path = out_root(cfg) / "robustness_checks" / "by_grade.csv"
+    if not path.exists():
+        return set()
+    g = pd.read_csv(path, dtype={"grade": str})
+    g = g[(g["train"] == cfg["reference"]) & (g["test"] != cfg["reference"]) & (g["diagnosis"] == "Meningioma")].set_index("grade")["n_sft_side"]
+    side = [k for k in keys if cases.loc[k, "diagnosis"] == "Meningioma" and cases.loc[k, "assigned"] == "SFT"]
+    ana = [k for k in side if "Anaplastic" in cases.loc[k, "subtype"]]
+    rest = [k for k in side if k not in ana]
+    if int(g.get("3", 0)) == 0 and int(g.get("not recorded", 0)) == len(ana) and int(g.sum()) == len(side) \
+            and all(int(g.get(str(int(cases.loc[k, "grade"])), 0)) >= 1 for k in rest):
+        return set(ana)
+    return set()
 
 
 def _bar(ax: plt.Axes, x0: float, y0: float, length: float, text: str, dy: float, color: str) -> None:
@@ -65,6 +85,7 @@ def main() -> None:
     cand = pd.read_csv(root / "candidates.csv").set_index(["case_id", "rank"])
 
     ROWS = rows(cases)
+    not_recorded = _grade_not_recorded(cfg, cases, ROWS)
     n_patch = len(PICK_DEFAULT)
     patch_in, thumb_in, title_in = 1.22, 2.25, 0.24   # inch
     width = thumb_in + patch_in * n_patch + 0.25
@@ -105,7 +126,7 @@ def main() -> None:
         # 行の見出し（パネル記号 ＋ 事実だけ）
         pos = ax.get_subplotspec().get_position(fig)
         fig.text(0.0, pos.y1 + 0.04 / height, "abcdefgh"[i], fontsize=FONT + 3, fontweight="bold", va="bottom")
-        fig.text(0.035, pos.y1 + 0.05 / height, _title(r), fontsize=FONT - 0.5, va="bottom")
+        fig.text(0.035, pos.y1 + 0.05 / height, _title(r, recorded=key not in not_recorded), fontsize=FONT - 0.5, va="bottom")
 
         for j, p in enumerate(picks):
             img = np.asarray(Image.open(root / "patches" / r.case_id / f"rank{int(p.name[1])}.png").convert("RGB"))

@@ -171,6 +171,8 @@ P1_V2_SUPP_TABLES = [
     "stat6_groups",                   # Table S6 STAT6 の状態の群 × 条件
     "dendrogram_sensitivity",         # Table S7 樹形図の感度分析（例数の少ない群・grade を規定する群を除く）
     "method_comparison",              # Table S8 補正法の比較（全指標、6 条件）
+    "subtype_structure_checks",       # Table S9 サブタイプの構造の確認（平行移動に依らない指標、偶然の水準、推定と評価の分離。review_noa_checks.py。
+                                      #          2026-12-04 の模擬査読の後に末尾へ足した。既存の番号は動かしていない）
 ]
 # v2 で別の名前に置き換えたもの・登録を外したもの（スクリプトと out/ は残す。古い番号付きの出力を all の掃除で消す）
 P1_V2_UNREGISTERED = list(P1_V1_UNREGISTERED) + [

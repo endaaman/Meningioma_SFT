@@ -84,6 +84,7 @@ def build(cfg: dict) -> plt.Figure:
         npairs = dendrogram.draw_dendrogram(ax, mat, False, marker_specs(groups, cfg), ymax=ymax, marker_size=MARKER_SIZE,
                                             frame_pad=FRAME_PAD, band_frac=band_frac, bottom_frac=bottom_frac)
         check_frames(ax)
+        ax.set_ylabel("Merge height\n(normalized distance)", fontsize=FS - 6, labelpad=10)
         n_men, k_men = int(sens.loc[v, "n_meningioma_groups"]), int(sens.loc[v, "adjacent_pairs_meningioma"])
         assert npairs == int(sens.loc[v, "adjacent_pairs"]) and npairs - k_men in (0, 1), (v, npairs, k_men)
         ax.set_title(f"{TITLES[v]}   meningioma subtypes adjacent across cohorts: {k_men}/{n_men}", fontsize=FS, loc="left", pad=8)

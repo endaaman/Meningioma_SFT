@@ -43,6 +43,7 @@ stat6_within_stained.py  # STAT6 を染めた症例（SFT 核陽性 対 記載�
 misassigned_cases.py     # SFT 対 髄膜腫で診断と反対側に割り当てられた院内の症例の弱拡大と代表パッチ（規則で選ぶ）、SFT 側に入った髄膜腫のサブタイプ別の数。割り当ては既存の出力のまま（out/misassigned_cases/、{paper}/patch_candidates_misassigned/）
 alt_slides.py            # misassigned_cases の 5 例の症例フォルダ（server41/脳腫瘍レビュー、読むだけ）にある採用スライド以外の HE（別ブロック・recut）を同じ流れ（wsi-toolbox 0.7.0 の preset conch15_768、512 px / level 0 → TITAN）で埋め込み、stat6_case.assign で EBRAINS の重心への距離と割り当て（補正なし）。採用スライドの埋め込み直しで既存の h5 との再現確認、サムネイルと代表パッチ（症例番号なし）。出力は out/alt_slides/ だけ
 excluded_patient_histology.py # コホートから除外した EBRAINS の 1 患者の 3 枚（config の held_out）の弱拡大と代表パッチ。パッチは misassigned_cases と同じ規則で機械的に選ぶ。距離の差は held_out_case.py の値を写すだけ（out/excluded_patient/。候補の一覧は candidate_sheets/）
+review_noa_checks.py     # 模擬査読（NOA 役、2026-12-04）への確認。コホートの中のサブタイプ間の距離の 2 コホートの一致（Mantel。平行移動で変わらない）、最も近い群が同じサブタイプの別施設である数の偶然の水準（ラベルの並べ替え）、患者を半分に分けて推定と評価を分けた平行移動、最近傍重心法の balanced accuracy の区間（Wilson の区間の合成）と尤度比、コサイン距離（out/review_noa_checks/）
 slide_override.py        # コホートの採用スライドの差し替え（1 症例 1 枚のうち別のスライドを使う症例）。対応表は config の slide_override.table（Sync 側の CSV: case_id, wsi_path, note）の 1 か所。build が差し替え先の original h5（CONCH v1.5 の特徴・TITAN・パッチ画素・GAN パッチ。学生の h5 のパッチ画素と GAN パッチを再現できることを毎回確かめてから作る）を slide_override.h5_dir（Sync の外）に作り、link が解析の読む original（embedding.patho2.original = data/patho2/embedding_cohort、symlink の集まり）を張り直す。NFS には書かない。差し替えたら derived でその症例の gan / macenko / meanpool の生成物を消し、gan.py → macenko.py run → titan.py --variants original gan macenko → paper_color.py --cases / macenko.py color --cases → centroid.py 以降を流す。WSI のパスは paper_patches.load_wsi_index が差し替える
 robustness_checks.py     # 査読で求められた確認（既存の埋め込みとラベルだけ）: 倍率での層別、Anaplastic 対 ほかの髄膜腫、髄膜腫の平均をサブタイプで等しい重みに、群を除いて作り直した樹形図、STAT6 の記載の解析の診断年・倍率での層別、記録にある grade の内訳（out/robustness_checks/）
 lp.py                # TITAN 埋め込みの Linear Probe 訓練・評価（参考。論文の評価は nc.py）
@@ -95,6 +96,7 @@ figs/                # 論文の図表を out/ の解析結果から組み立て
   excluded_patient_histology.py  # 本文の図（paper1/v2 だけ）: 除外した EBRAINS の 1 患者の 3 枚の UMAP 上の位置と HE（out/excluded_patient/ を読んで組むだけ。パッチの差し替えは PICK）
   subtype_alignment.py # 本文の図（paper1/v2 だけ）: サブタイプの構造。UMAP と樹形図を補正なし / 平行移動の 2 条件で（4 条件の樹形図は subtype_structure、5 条件の UMAP は umap_harmonization）
   alt_slides.py        # Supplementary の表（paper1/v2 だけ）: 同じ症例の別の HE 標本での距離の差と割り当て（out/alt_slides/slides.csv、5 症例 19 枚。症例番号は出さない）
+  subtype_structure_checks.py  # Supplementary の表（paper1/v2 だけ）: サブタイプの構造の確認（out/review_noa_checks/ を並べるだけ）
   stat6_positions.py / excluded_patient.py / classification.py  # paper1/v2 では 2026-12-04 に登録を外した（上の 3 つの図に置き換えた。スクリプトは残す）
   cohort_grades.py     # Table 1（paper1/v2 だけ）: cohort の表に、記録にある grade の内訳を足したもの（out/robustness_checks/grade_counts.csv）
   assignment_checks.py / sft_side_meningiomas.py / dendrogram_sensitivity.py  # Supplementary の表（paper1/v2 だけ）: out/robustness_checks/ を読んで組むだけ

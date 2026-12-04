@@ -37,6 +37,7 @@ BOX_COLOR = "#444444"
 SFT_COLOR = "black"
 MEN_COLOR = "#8C8C8C"
 STRIP_MANY = 100                 # これより多い群は点を小さく薄く
+MIN_BOX = 5           # これより少ない群は箱ひげを描かない（模擬査読 2026-12-04: n = 2 の箱ひげ図）
 MARK_ROLE = "sft_side_meningioma"
 # b の印の記号を置く向き（群の中心から dx, dy）。misassigned_cases の図の行（role, order）ごと
 LABEL_OFFSET = {(MARK_ROLE, 1): (-0.62, 0.0), (MARK_ROLE, 2): (-0.62, 1.4), (MARK_ROLE, 3): (0.3, 2.3)}
@@ -73,12 +74,15 @@ def _boxes(ax: plt.Axes, data: list[np.ndarray], labels: list[str], colors: list
     rng = np.random.default_rng(42)
     ax.axhline(0, color="#888888", lw=0.8, ls="--", zorder=0)
     pos = list(range(len(data)))
-    ax.boxplot(data, positions=pos, widths=0.5, showfliers=False, medianprops={"color": "#111111", "lw": 1.1},
+    boxed = [i for i, d in enumerate(data) if len(d) >= MIN_BOX]   # 例数の少ない群（n = 2）は箱を描かず点だけ
+    ax.boxplot([data[i] for i in boxed], positions=boxed, widths=0.5, showfliers=False, medianprops={"color": "#111111", "lw": 1.1},
                boxprops={"color": BOX_COLOR, "lw": 0.9}, whiskerprops={"color": BOX_COLOR, "lw": 0.8},
                capprops={"color": BOX_COLOR, "lw": 0.8}, zorder=2)
     for x, d, col in zip(pos, data, colors):
         many = len(d) > STRIP_MANY
-        ax.scatter(x + rng.uniform(-0.17, 0.17, len(d)), d, s=3 if many else 8, color=col, alpha=0.3 if many else 0.85, lw=0, zorder=1)
+        few = len(d) < MIN_BOX
+        ax.scatter(x + rng.uniform(-0.17, 0.17, len(d)), d, s=3 if many else (14 if few else 8), color=col,
+                   alpha=0.3 if many else 0.85, lw=0, zorder=3 if few else 1)
     ax.set_xticks(pos)
     ax.set_xticklabels([f"{lab}\n(n = {len(d)})" for lab, d in zip(labels, data)], fontsize=FONT - 2.5)
     ax.set_xlim(-0.6, len(data) - 0.4)

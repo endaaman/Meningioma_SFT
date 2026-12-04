@@ -136,7 +136,7 @@ def build(cfg: dict) -> plt.Figure:
          xlabels=False)
     _bar(axf[2], s, "ilisi", "iLISI (site)", "{:.2f}", ref=float(null["ilisi"]), ref_label="chance", arrow="↑",
          xlabels=False)
-    _bar(axf[3], s, "adjacent_pairs", f"Adjacent same-histotype\npairs (/{n_sub})", "{:.0f}", arrow="↑", xlabels=False)
+    _bar(axf[3], s, "adjacent_pairs", f"Adjacent same-subtype\npairs (/{n_sub})", "{:.0f}", arrow="↑", xlabels=False)
     panel(axf[0], "f", x=-0.42, y=1.22)
 
     # g: 病変の構造を壊していないか（補正しすぎ）
@@ -144,9 +144,9 @@ def build(cfg: dict) -> plt.Figure:
     axg = [fig.add_subplot(row_g[0, i]) for i in range(4)]
     _bar(axg[0], s, f"sft_men_dist_{other}", f"SFT–meningioma dist. ({SITE_LABELS.get(other, other)})", "{:.2f}",
          ref=d_ref, ref_label=f"{ref.upper()} value", ymin=8.0)
-    _bar(axg[1], s, "asw_bio", "ASW (histotype)", "{:+.3f}", zero_line=True, arrow="↑")
-    _bar(axg[2], s, "clisi", "cLISI (histotype)", "{:.2f}", arrow="↓")
-    _bar(axg[3], s, "subtype_dist_mismatch", "Site mismatch of\nhistotype distances (%)", "{:.1f}", scale=100,
+    _bar(axg[1], s, "asw_bio", "ASW (subtype)", "{:+.3f}", zero_line=True, arrow="↑")
+    _bar(axg[2], s, "clisi", "cLISI (subtype)", "{:.2f}", arrow="↓")
+    _bar(axg[3], s, "subtype_dist_mismatch", "Site mismatch of\nsubtype distances (%)", "{:.1f}", scale=100,
          arrow="↓")
     panel(axg[0], "g", x=-0.42, y=1.22)
     for ax in axg:

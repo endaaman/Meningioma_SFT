@@ -67,7 +67,10 @@ def main() -> None:
             n_other += 1
             stat6 = {"SFT_STAT6pos": "STAT6 核陽性", "SFT_untested": "STAT6 記載なし"}[cohort.loc[case, "group_text"]]
             used_block = g[g["used"]]["block"].iloc[0]
-            role = f"{used_block} 番目のブロックの標本を解析に使用" if case in over_slide else "比較のための例"
+            if case in over_slide:
+                role = f"{used_block} 番目のブロックの標本を解析に使用"
+            else:   # 採用する標本を替える前の規則で選んだ比べる相手。いまの誤判定例の図の SFT（d）とは別の症例
+                role = "比較のための例" + (f"。Supplementary {fig}d とは別の症例" if fig and fig.startswith("Fig S") else "")
             name = f"{name}（{stat6}、{role}）"
         for r in g.itertuples():
             margin = r.margin

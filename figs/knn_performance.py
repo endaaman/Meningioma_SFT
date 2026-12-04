@@ -13,9 +13,9 @@ import csv
 
 import pandas as pd
 
-from figs import label
+from figs import VERSION, label
 from figs.common import CONDITION_LABELS_JA, CONDITIONS_FIG3, SITE_DISPLAY, config, order_conditions, out_root, table_path
-from figs.performance import METRIC_JA, format_cell, proportion_counts
+from figs.performance import HEAD_MAIN, METRIC_JA, format_cell, proportion_counts
 
 NAME = "knn_performance"
 K_MAIN = 5
@@ -34,12 +34,16 @@ def main() -> None:
     bs = bs.assign(_s=bs["train_source"].map(src_rank), _v=bs["variant"].map(var_rank)).sort_values(
         ["_s", "k", "_v"], kind="stable").drop(columns=["_s", "_v"])
     n_boot = cfg.get("lp_bootstrap", {}).get("n_boot", 2000)
+    # paper1/v2（模擬査読 2026-12-04）: 見出しは「基準 → 判定」、balanced accuracy の区間は感度と特異度の Wilson の区間から、
+    # 1 点に潰れた bootstrap の区間は点推定だけ（figs/performance.py と同じ書式）。ほかの版の出力は変えない。
+    revised = VERSION == "paper1/v2"
+    head = HEAD_MAIN if revised else "学習 → 評価"
     records = []
     for (train_src, test_src, k, variant), g in bs.groupby(["train_source", "test_source", "k", "variant"], sort=False):
-        rec = {"学習 → 評価": f"{SITE_DISPLAY.get(train_src, train_src)} → {SITE_DISPLAY.get(test_src, test_src)}",
+        rec = {head: f"{SITE_DISPLAY.get(train_src, train_src)} → {SITE_DISPLAY.get(test_src, test_src)}",
                "k": int(k), "補正": CONDITION_LABELS_JA.get(variant, variant)}
         for _, r in g.iterrows():
-            rec[METRIC_JA[r["metric"]]] = format_cell(r, counts[(train_src, test_src, variant, k)])
+            rec[METRIC_JA[r["metric"]]] = format_cell(r, counts[(train_src, test_src, variant, k)], revised=revised)
         records.append(rec)
     table = pd.DataFrame(records)
     table.to_csv(table_path(cfg, NAME, ".csv"), index=False, quoting=csv.QUOTE_MINIMAL)
