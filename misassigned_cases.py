@@ -90,9 +90,9 @@ def pick_cases(cfg: dict) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
-def select_patches(cfg: dict, case: str, wsi: str | None) -> list[dict]:
-    emb = Path(cfg["embedding"][SITE]["original"]) / f"{case}.h5"
-    tile_model = cfg["embedding"][SITE]["tile_model"]
+def select_patches(cfg: dict, case: str, wsi: str | None, site: str = SITE) -> list[dict]:
+    emb = Path(cfg["embedding"][site]["original"]) / f"{case}.h5"
+    tile_model = cfg["embedding"][site]["tile_model"]
     size = cfg["gan"]["patch_size"]
     max_white = cfg["paper_patches"].get("max_white_ratio", 0.10)
     with h5py.File(emb, "r") as f:
