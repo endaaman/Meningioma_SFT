@@ -96,7 +96,9 @@ def _inhouse(cfg: dict) -> pd.DataFrame:
     """院内の症例の距離の差（EBRAINS の平均、補正なし）。"""
     d = pd.read_csv(out_root(cfg) / "stat6" / "cases.csv", dtype={"case_id": str})
     d = d[(d["centroid_site"] == cfg["reference"]) & (d["condition"] == CONDITION)]
-    assert len(d) == 577 and (d[d["diagnosis"] == "SFT"]["margin"] > 0).all(), "院内: SFT はすべて SFT 側のはず"
+    lab = pd.read_csv(cfg["label"][cfg["stat6"]["site"]]["subtype"], dtype={"case_id": str})   # 枚数はラベルから（2026-12-05 に 577 → 581。決め打ちにしない）
+    assert set(d["case_id"]) == set(lab["case_id"]) and len(d) == len(lab), "院内: out/stat6/cases.csv がいまのコホートと合わない（stat6_case.py を流し直す）"
+    assert (d[d["diagnosis"] == "SFT"]["margin"] > 0).all(), "院内: SFT はすべて SFT 側のはず"
     return d
 
 
@@ -162,8 +164,11 @@ def build(cfg: dict) -> plt.Figure:
     ax_b = fig.add_subplot(right[0, 0])
     groups = [(g, lab) for g, lab in GROUPS if (inhouse["group_text"] == g).any()]
     data_b = [inhouse[inhouse["group_text"] == g]["margin"].to_numpy() for g, _ in groups]
-    assert [g for g, _ in groups] == ["SFT_STAT6pos", "Men_STAT6tested", "Men_untested"] and [len(d) for d in data_b] == [22, 48, 507], \
-        [(g, len(d)) for (g, _), d in zip(groups, data_b)]   # 2026-12-04: 院内の SFT は 1 群 22 枚（20 報告書 ＋ 1 標本の見直し ＋ 1 同じ患者の別の標本）
+    # 2026-12-04: 院内の SFT は 1 群（20 報告書 ＋ 1 標本の見直し ＋ 1 同じ患者の別の標本）。群の枚数は診断ごとの枚数と合うことだけを確かめる
+    # （2026-12-05 の時点で 22 / 49 / 510。コホートに標本を足すと変わるので決め打ちにしない）
+    n_dx = inhouse["diagnosis"].value_counts()
+    assert [g for g, _ in groups] == ["SFT_STAT6pos", "Men_STAT6tested", "Men_untested"] and len(data_b[0]) == int(n_dx["SFT"]) \
+        and len(data_b[1]) + len(data_b[2]) == int(n_dx["Meningioma"]), [(g, len(d)) for (g, _), d in zip(groups, data_b)]
     _boxes(ax_b, data_b, [lab for _, lab in groups], [SFT_COLOR if g.startswith("SFT") else MEN_COLOR for g, _ in groups])
     marked = _mark(ax_b, cfg, inhouse, [g for g, _ in groups])
     ax_b.set_ylabel("d(meningioma) − d(SFT)   (> 0: SFT side)", fontsize=FONT - 1)
@@ -172,7 +177,7 @@ def build(cfg: dict) -> plt.Figure:
 
     ax_c = fig.add_subplot(right[0, 1], sharey=ax_b)
     data_c = [ebrains[ebrains["group"] == g]["prob"].to_numpy() for g in GROUPS_C]
-    assert [len(d) for d in data_c] == [32, 46, 473], [len(d) for d in data_c]
+    assert sum(len(d) for d in data_c) == len(ebrains) and len(data_c[0]) == int((ebrains["true"] == 1).sum()), [len(d) for d in data_c]   # EBRAINS は 32 / 46 / 473
     _boxes(ax_c, data_c, GROUPS_C, [SFT_COLOR, MEN_COLOR, MEN_COLOR])
     ax_c.set_title(f"{SITE_DISPLAY.get(ref, ref)} slides\n({SITE_DISPLAY.get(site, site)} centroids)", fontsize=FONT)
     plt.setp(ax_c.get_yticklabels(), visible=False)

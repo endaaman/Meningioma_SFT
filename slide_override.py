@@ -1,9 +1,13 @@
-"""slide_override.py — コホートの採用スライドの差し替え（1 症例 1 枚のうち、別のスライドを使う症例）。
+"""slide_override.py — コホートの採用スライドの指定（1 症例 1 枚のうち、別のスライドを使う症例と、学生の h5 が無い症例）。
 
 コホートは 1 症例 1 枚で、学生が作った original h5（data/{site}/embedding = NFS への symlink、<case_id>.h5）と、WSI の対応表
 （config の paper_patches.wsi_index.{site}、NFS の annotation.csv）が採用スライドを決めている。ほとんどが症例フォルダの 1 番目の HE で、
 腫瘍がほとんど載っていない標本が混じる。差し替える症例は **対応表 1 つ**（config の slide_override.table、Sync 側の CSV:
 case_id, wsi_path, note）に書き、このスクリプトが差し替え先の original h5 を作る。**NFS には書かない。**
+
+対応表には、source_dir に h5 が無い症例も書ける（2026-12-05。学生のコホートに入っていなかった標本を足すとき）。その症例は対応表の
+スライドから作った h5 だけが original になる。ラベル（config の label.{site}）・患者の対応表・年齢と性別の表にも同じ症例の行が要る
+（Sync 側。足した 4 検体の経緯は paper1/decisions.md）。
 
 仕組み:
     解析が読む original のディレクトリ（config の embedding.{site}.original）を、Sync 側の cohort_dir（既定 data/{site}/embedding_cohort）にする。
@@ -233,8 +237,7 @@ def link(cfg: dict) -> None:
     want: dict[str, Path] = {f.name: src_root / f.name for f in sorted(p["source_dir"].glob("*.h5"))}
     for r in tab.itertuples():
         name = f"{r.case_id}.h5"
-        if name not in want:
-            raise SystemExit(f"{r.case_id}: source_dir に無い症例は差し替えられない")
+        # source_dir に無い症例 = コホートに足す標本（学生の h5 が無い。対応表の h5 だけがその症例の original になる）
         full, slim = p["h5_dir"] / name, p["slim_dir"].resolve() / name
         if full.exists():
             want[name] = full
@@ -262,8 +265,9 @@ def link(cfg: dict) -> None:
         else:
             n_new += 1
         q.symlink_to(target)
+    n_added = sum(1 for c in tab["case_id"] if not (src_root / f"{c}.h5").exists())
     print(f"link: {p['cohort_dir']}  {len(want)} files (new {n_new}, retargeted {n_changed}, removed {n_removed}), "
-          f"overrides {len(tab)}")
+          f"overrides {len(tab) - n_added}, added {n_added}")
 
 
 def derived(cfg: dict, dry_run: bool) -> None:
@@ -297,7 +301,8 @@ def check(cfg: dict) -> None:
     over = {f"{c}.h5" for c in tab["case_id"]}
     broken = [f.name for f in files if not f.exists()]
     to_src = sum(1 for f in files if f.name not in over and Path(f.readlink()).parent == p["source_dir"].resolve())
-    print(f"  {len(files)} files: {to_src} -> source_dir, {len(over & {f.name for f in files})} overridden, broken {len(broken)}, "
+    print(f"  {len(files)} files: {to_src} -> source_dir, {len(over & src & {f.name for f in files})} overridden, "
+          f"{len((over - src) & {f.name for f in files})} added (not in source_dir), broken {len(broken)}, "
           f"missing vs source {len(src - {f.name for f in files})}")
     for r in tab.itertuples():
         q = p["cohort_dir"] / f"{r.case_id}.h5"

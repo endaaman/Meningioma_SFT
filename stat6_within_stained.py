@@ -8,13 +8,13 @@
 最初に、点推定が既存の出力（out/stat6/summary.csv の SFT 割り当て n/N と、髄膜腫の 2 群の距離差の中央値）と一致することを確かめる。
 
 出す数字:
-1. 染めた集団（SFT 核陽性 対 記載のある髄膜腫 48。SFT の例数は cases.csv から。2026-12-04 から 21 = 報告書の記載 20 ＋ 標本の見直し 1）の ROC AUC と 95% 区間（患者単位のブートストラップ 1,000 回、群の中で患者を復元抽出、seed 42。
+1. 染めた集団（SFT 核陽性 対 記載のある髄膜腫。2026-12-05 から 49 枚。SFT の例数は cases.csv から。2026-12-04 から 21 = 報告書の記載 20 ＋ 標本の見直し 1）の ROC AUC と 95% 区間（患者単位のブートストラップ 1,000 回、群の中で患者を復元抽出、seed 42。
    患者は label.patho2.patient の対応表。2026-12-04 から。それまでは 1 標本 = 1 患者として抽出していた）
 2. 最近傍重心の判定（margin > 0 で SFT）の感度・特異度・PPV・NPV と件数（Wilson 95% 区間）
 3. 閾値を動かしたとき: SFT を 1 例も見逃さない最大の閾値（= SFT の最小の margin。margin ≥ 閾値で SFT）で髄膜腫側に置ける髄膜腫の数
    （= 感度 100% での特異度）、感度 95%（SFT の見逃しを floor(0.05 n) 例まで許す）でも同じ
-4. 比較: 院内の全例（SFT 22 対 髄膜腫 555）、記載の無い髄膜腫 507 対 SFT 核陽性
-5. 参考: 記載のある髄膜腫 48 対 記載の無い髄膜腫 507 を margin で見分ける AUC（記載ありを陽性、margin が大きいほど SFT 寄り）と区間。
+4. 比較: 院内の全例（SFT 22 対 髄膜腫 559）、記載の無い髄膜腫 510 対 SFT 核陽性
+5. 参考: 記載のある髄膜腫 49 対 記載の無い髄膜腫 510 を margin で見分ける AUC（記載ありを陽性、margin が大きいほど SFT 寄り）と区間。
    サブタイプで層別した AUC = 同じサブタイプの中の（記載あり, 記載なし）の組だけで数えた一致の割合
    = Σ_s n_t,s · n_u,s · AUC_s / Σ_s n_t,s · n_u,s（組の数で重み付けしたサブタイプごとの AUC の平均。記載あり・なしが両方 1 例以上いるサブタイプ）。
    区間はサブタイプ × 群の中で患者を復元抽出（1,000 回）
@@ -221,7 +221,7 @@ def write_md(out: Path, P: pd.DataFrame, S: pd.DataFrame, B: pd.DataFrame, C: pd
                      f"{frac(r.tp, r.tp + r.fp)} | {frac(r.tn, r.tn + r.fn)} | {frac(r.men_below_thr_sens100, r.n_men)} (閾値 {r.thr_sens100:.2f}) | "
                      f"{frac(r.men_below_thr_sens95, r.n_men)} (閾値 {r.thr_sens95:.2f}、見逃し {r.sft_missed_allowed_sens95} 例まで) |")
         L.append("")
-    L += ["## 参考: STAT6 の記載がある髄膜腫 48 対 記載なし 507（margin が大きいほど SFT 寄り、記載ありを陽性）", "",
+    L += [f"## 参考: STAT6 の記載がある髄膜腫 {int(S['n_tested'].iloc[0])} 対 記載なし {int(S['n_untested'].iloc[0])}（margin が大きいほど SFT 寄り、記載ありを陽性）", "",
           "| 条件 | AUC [95%] | サブタイプで層別した AUC [95%] | 使ったサブタイプ | その中の記載あり |", "|---|---|---|---|---|"]
     for r in S.itertuples():
         L.append(f"| {CONDITION_LABELS[r.condition]} | {r.auc:.3f} [{r.auc_lo:.3f}, {r.auc_hi:.3f}] | {r.auc_stratified:.3f} [{r.auc_stratified_lo:.3f}, "

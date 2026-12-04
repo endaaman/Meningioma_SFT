@@ -80,13 +80,22 @@ def sample_indices(h5_path: Path, tile_model: str, case_id: str, n: int, seed: i
 
 
 def replace_rows(old: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
-    """old の (group, case_id) が new にある行を new の値に置き換える（行の順・列の順は old のまま）。"""
+    """old の (group, case_id) が new にある行を new の値に置き換える（行の順・列の順は old のまま）。
+    old に無い (group, case_id)（コホートに足した標本）は、その group の行の最後に足す（2026-12-05）。"""
     key = ["group", "case_id"]
     o, n = old.set_index(key), new.set_index(key)
-    if not n.index.isin(o.index).all():
-        raise SystemExit("既存の slide_color.csv に無い (group, case_id) がある")
-    o.loc[n.index, n.columns] = n
-    return o.reset_index()[list(old.columns)]
+    hit = n.index.isin(o.index)
+    o.loc[n.index[hit], n.columns] = n[hit]
+    out = o.reset_index()[list(old.columns)]
+    if (~hit).any():
+        add = n[~hit].reset_index()[list(old.columns)]
+        print(f"  slide_color.csv に無い {len(add)} 行を足す: {sorted(set(add['case_id']))}")
+        order = {g: i for i, g in enumerate(pd.unique(old["group"]))}
+        if not set(add["group"]) <= set(order):
+            raise SystemExit("既存の slide_color.csv に無い group がある")
+        out = pd.concat([out, add], ignore_index=True)
+        out = out.iloc[np.argsort(out["group"].map(order).to_numpy(), kind="stable")].reset_index(drop=True)
+    return out
 
 
 def main() -> None:

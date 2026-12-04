@@ -211,7 +211,7 @@ def main() -> None:
     s["first"] = s["case_id"].map(info["first"])
     s["order"] = s["case_id"].map(info["order"])
     s["y"] = (s["group_text"] == "Men_STAT6tested").astype(int)
-    assert len(s) == 555 and s["patient"].notna().all()
+    assert len(s) == int((info["y"] == 0).sum()) and s["patient"].notna().all()   # 院内の髄膜腫の全部（2026-12-05 に 555 → 559。決め打ちにしない）
     both = s.groupby("patient")["y"].nunique()
     both_pat = set(both[both > 1].index)
 

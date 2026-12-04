@@ -442,7 +442,7 @@ def write_md(out, A, AR, B, BS, BG, C, CS, Dn, E, Y, YB, MG, G, U, ref, oth) -> 
           "| 条件 | 層別 | AUC [95%] | 使った層の数 | その中の記載あり |", "|---|---|---|---|---|"]
     for r in E.itertuples():
         L.append(f"| {lab[r.condition]} | {r.stratified_by} | {r.auc:.3f} [{r.auc_lo:.3f}, {r.auc_hi:.3f}] | {r.n_strata_used} | {r.n_recorded_used} |")
-    L += ["", "記載のある割合（院内の髄膜腫 555 例、診断年ごと）: " + "、".join(f"{int(r.year)} 年 {int(r.n_recorded)}/{int(r.n)}" for r in Y.itertuples()),
+    L += ["", f"記載のある割合（院内の髄膜腫 {int(Y['n'].sum())} 枚、診断年ごと）: " + "、".join(f"{int(r.year)} 年 {int(r.n_recorded)}/{int(r.n)}" for r in Y.itertuples()),
           "", "年の区分ごと: " + "、".join(f"{r.band} {int(r.n_recorded)}/{int(r.n)}" for r in YB.itertuples()),
           "", "倍率ごと: " + "、".join(f"{int(r.objective)} 倍 {int(r.n_recorded)}/{int(r.n)}" for r in MG.itertuples()),
           "", "## (f) grade の内訳（記録にある分だけ）", "", "| 施設 | 診断 | grade | n |", "|---|---|---|---|"]

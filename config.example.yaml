@@ -10,7 +10,7 @@ label:
   site_b:
     label:   path/to/site_b/case_labels.csv
     subtype: path/to/site_b/case_subtypes.csv
-    patient: path/to/site_b/case_patients.csv   # 同上。本稿では 2 施設とも指定する（EBRAINS = data/ebrains/patients.csv、院内 = data/patho2/patients.csv: 577 標本・536 患者、同じ患者の再発の標本を含む。氏名と生年月日の照合から作った匿名の対応表）
+    patient: path/to/site_b/case_patients.csv   # 同上。本稿では 2 施設とも指定する（EBRAINS = data/ebrains/patients.csv、院内 = data/patho2/patients.csv: 581 標本・539 患者、同じ患者の再発の標本を含む。氏名と生年月日の照合から作った匿名の対応表。院内のラベルは、元のラベル（NFS、577 行）に足した検体の行を加えた Sync 側の写し data/patho2/label_cohort/ を指す）
 
 # ---- 埋め込み ----
 embedding:
@@ -335,7 +335,7 @@ stat6:
 # ---- slide_override.py（コホートの採用スライドの差し替え。対応表は table の 1 か所。入力の置き場（source_dir）には書かない。使わなければ節ごと省く）----
 slide_override:
   site:       site_b
-  table:      path/to/site_b/slide_overrides.csv   # case_id, wsi_path, note（差し替える症例だけ）
+  table:      path/to/site_b/slide_overrides.csv   # case_id, wsi_path, note（差し替える症例と、source_dir に h5 が無い足した症例。足した症例はラベル・患者・年齢と性別の表にも行が要る）
   source_dir: path/to/site_b/embedding             # 元の original h5（読むだけ）
   cohort_dir: path/to/site_b/embedding_cohort      # 解析が読む original（symlink の集まり）。差し替えるときは embedding.site_b.original をここへ向ける
   h5_dir:     ~/.local/share/meningioma_sft/slide_overrides   # 差し替え先の original h5（パッチ画素と GAN パッチを含む、数 GB）
