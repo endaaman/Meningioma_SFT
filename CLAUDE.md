@@ -43,6 +43,7 @@
 
 - 原稿は日本語・pandoc markdown。主張は控えめに（「平行移動で十分」「補正どうしの差は決定的でない」）。
 - 投稿先の候補から Scientific Reports は外す（ken の希望）。
+- 1 本目（paper1/v2）の投稿先の第 1 候補は Neuro-Oncology Advances、だめなら Brain Tumor Pathology（ken 決定 2026-12-04）。本文の `<!-- NOA:begin to-supp -->` / `<!-- NOA:begin drop -->` 〜 `<!-- NOA:end -->` は、BTP に出し直すときに Supplementary に戻す・削る部分の印（`paper1/v2/assemble.py --target btp` で印を除いた字数。手順は `paper1/v2/outline.md`）。NOA 向けに本文へ足すときは同じ印で挟む。
 
 ## git
 

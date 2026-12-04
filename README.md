@@ -61,7 +61,7 @@ meanpool.py          # 平均プーリングのスライド埋め込み（TITAN 
 paper_color.py       # スライドごとの組織の平均色（CIELAB と Ruifrok–Johnston の H/E、32 パッチ）。Fig 2c の元（{paper.dir}/{version}/color/slide_color.csv。置き場は config の paper.dir）
 stain_response.py    # 埋め込みの施設間シフト方向 u への射影 s と、スライドの H/E 染色バランス（log H/E）の対応。施設内相関・施設差の色による説明割合・応答曲線・補正（GAN/Macenko）による Δs と色変化の対応（out/stain_response/）
 figs/                # 論文の図表を out/ の解析結果から組み立てる（重い計算はしない）
-  __init__.py        # 図表番号の唯一の定義。置き場 × 版ごとの登録表 REGISTRY（キー "{paper.dir}/{paper.version}": paper1/v2 = 1 本目（髄膜腫と SFT、既定。v1 の並び ＋ Table S4 stat6_separation）、paper1/v1 = 1 本目の初版（比較のため残す）、paper0/v3・paper0/v4 = 2026-12-03 までの版（凍結））
+  __init__.py        # 図表番号の唯一の定義。置き場 × 版ごとの登録表 REGISTRY（キー "{paper.dir}/{paper.version}": paper1/v2 = 1 本目（髄膜腫と SFT、既定。2026-12-04 に Neuro-Oncology Advances 向けに図表 6 点: Table 1・2 ＋ Fig 1〜4、Supplementary は Table S1〜S8・Fig S1〜S4）、paper1/v1 = 1 本目の初版（比較のため残す）、paper0/v3・paper0/v4 = 2026-12-03 までの版（凍結））
   # --- paper0/v4（paper0/v4/figures.md 先頭の仕様。出力は paper0/v4/{fig,tables}/。2 本目の出発点）---
   cohort_tumours.py  # Table 1: 腫瘍 × 施設の枚数と患者数（out/cohort_table/table1_counts.csv）
   meningioma_subtype_counts.py  # Table S1: 髄膜腫のサブタイプ別の枚数と患者数

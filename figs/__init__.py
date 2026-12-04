@@ -140,6 +140,9 @@ P1_V1_UNREGISTERED = [
 #   4 条件の樹形図（subtype_structure）は Supplementary Fig S3 へ。別の標本での割り当て（alt_slides）を Supplementary Table S6 に足した。
 #   施設差と補正の解析（shift_geometry、shift_sample_size、site_axis_stain、histotype、histotype_performance、meanpool_comparison、
 #   subtype_distance_heatmap）は 1 本目から外した（2 本目に回す。スクリプトと out/ はそのまま）。
+# 2026-12-04（同日、ken の決定）: 投稿先の第 1 候補を Neuro-Oncology Advances にした（だめなら Brain Tumor Pathology）。NOA は図表 6 点まで、
+#   図表は語数に数えないので、分類の成績の表（performance）を本文の Table 2 にした（本文用に列を絞る）。Supplementary の表は S1〜S8。
+#   BTP に出し直すときは performance を P1_V2_SUPP_TABLES の先頭に戻す（Table S1。手順は paper1/v2/outline.md）。
 # 2026-12-03 までの経緯: 誤判定例の組織像を本文の図に入れ、tissue と umap_harmonization を Supplementary へ移した版 → 同日、模擬査読の指摘の
 # うち既存データで答えられるものを入れた版（Table 1 は grade の内訳つき、robustness_checks.py の表 3 つ）。番号は本文で最初に引く順。
 P1_V2_MAIN = [
@@ -150,6 +153,7 @@ P1_V2_MAIN = [
 ]
 P1_V2_TABLES = [
     "cohort_grades",        # Table 1 データセット（grade の内訳つき）
+    "performance",          # Table 2 施設間の分類の成績（SFT vs 髄膜腫、5 条件 × 2 方向。本文用に列を絞る: figs/performance.py の MAIN_COLUMNS）
 ]
 # Supplementary（順 = 本文で最初に引く順）
 P1_V2_SUPP = [
@@ -159,15 +163,14 @@ P1_V2_SUPP = [
     "umap_harmonization",             # Fig S4 UMAP と指標（補正の比較）
 ]
 P1_V2_SUPP_TABLES = [
-    "performance",                    # Table S1 施設間の分類性能（SFT vs 髄膜腫、5 条件）
-    "knn_performance",                # Table S2 施設間の分類性能（スライド単位の k 近傍法）
-    "assignment_checks",              # Table S3 割り当ての確認（倍率での層別、髄膜腫の平均の重み、STAT6 の記載の解析の層別）
-    "stat6_separation",               # Table S4 STAT6 の記載がある症例の中での SFT 対 髄膜腫（AUC・感度・特異度・PPV・NPV）
-    "sft_side_meningiomas",           # Table S5 SFT 側に割り当てられた髄膜腫の内訳（サブタイプ別、grade 別、Anaplastic 対 ほか）
-    "alt_slides",                     # Table S6 同じ症例の別の HE 標本での距離の差と割り当て（alt_slides.py、5 症例 19 枚）
-    "stat6_groups",                   # Table S7 STAT6 の状態の群 × 条件
-    "dendrogram_sensitivity",         # Table S8 樹形図の感度分析（例数の少ない群・grade を規定する群を除く）
-    "method_comparison",              # Table S9 補正法の比較（全指標、6 条件）
+    "knn_performance",                # Table S1 施設間の分類性能（スライド単位の k 近傍法）
+    "assignment_checks",              # Table S2 割り当ての確認（倍率での層別、髄膜腫の平均の重み、STAT6 の記載の解析の層別）
+    "stat6_separation",               # Table S3 STAT6 の記載がある症例の中での SFT 対 髄膜腫（AUC・感度・特異度・PPV・NPV）
+    "sft_side_meningiomas",           # Table S4 SFT 側に割り当てられた髄膜腫の内訳（サブタイプ別、grade 別、Anaplastic 対 ほか）
+    "alt_slides",                     # Table S5 同じ症例の別の HE 標本での距離の差と割り当て（alt_slides.py、5 症例 19 枚）
+    "stat6_groups",                   # Table S6 STAT6 の状態の群 × 条件
+    "dendrogram_sensitivity",         # Table S7 樹形図の感度分析（例数の少ない群・grade を規定する群を除く）
+    "method_comparison",              # Table S8 補正法の比較（全指標、6 条件）
 ]
 # v2 で別の名前に置き換えたもの・登録を外したもの（スクリプトと out/ は残す。古い番号付きの出力を all の掃除で消す）
 P1_V2_UNREGISTERED = list(P1_V1_UNREGISTERED) + [

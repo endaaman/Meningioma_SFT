@@ -17,7 +17,7 @@ import math
 
 import pandas as pd
 
-from figs import label
+from figs import TABLES, label
 from figs.common import CONDITION_LABELS_JA, CONDITIONS_FIG3, SITE_DISPLAY, config, order_conditions, out_root, table_path
 
 NAME = "performance"
@@ -29,6 +29,9 @@ METRIC_JA = {
 VARIANT_JA = CONDITION_LABELS_JA
 # 比率として n/N [Wilson 95% CI] で出す指標（残りは点推定 [bootstrap 95% CI]）
 PROPORTION_METRICS = ("accuracy", "sensitivity", "specificity")
+# 本文の表として出すとき（NAME が figs.TABLES にある版。paper1/v2 の Table 2、2026-12-04）は列を絞り、混同行列から PPV・NPV を足す。
+# Supplementary の表として出す版（paper0、paper1/v1）は全指標のまま。
+MAIN_COLUMNS = ["Balanced acc.", "感度（SFT）", "特異度", "PPV", "NPV", "ROC AUC"]
 Z95 = 1.959963984540054
 
 
@@ -51,8 +54,15 @@ def proportion_counts(confusion: pd.DataFrame, keys: list[str]) -> dict[tuple, d
         tp, fn = cm.get((1, 1), 0), cm.get((1, 0), 0)
         tn, fp = cm.get((0, 0), 0), cm.get((0, 1), 0)
         out[tuple(key) if isinstance(key, tuple) else (key,)] = {
-            "accuracy": (tp + tn, tp + tn + fp + fn), "sensitivity": (tp, tp + fn), "specificity": (tn, tn + fp)}
+            "accuracy": (tp + tn, tp + tn + fp + fn), "sensitivity": (tp, tp + fn), "specificity": (tn, tn + fp),
+            "ppv": (tp, tp + fp), "npv": (tn, tn + fn)}
     return out
+
+
+def count_cell(k: int, n: int) -> str:
+    """該当数 / 例数 [Wilson 95% CI]（bootstrap.csv に行の無い PPV・NPV 用）。"""
+    lo, hi = wilson(k, n)
+    return f"{k}/{n} [{lo:.3f}, {hi:.3f}]"
 
 
 def format_cell(r: pd.Series, counts: dict[str, tuple[int, int]] | None) -> str:
@@ -68,6 +78,7 @@ def format_cell(r: pd.Series, counts: dict[str, tuple[int, int]] | None) -> str:
 def main() -> None:
     print(f"[{label(NAME)}] {NAME}")
     cfg = config()
+    main_table = NAME in TABLES
     bs = pd.read_csv(out_root(cfg) / "nc" / "binary" / "bootstrap.csv")
     counts = proportion_counts(pd.read_csv(out_root(cfg) / "nc" / "binary" / "confusion.csv"),
                                ["train_source", "test_source", "variant"])
@@ -83,8 +94,13 @@ def main() -> None:
                "補正": VARIANT_JA.get(variant, variant)}
         for _, r in g.iterrows():
             rec[METRIC_JA[r["metric"]]] = format_cell(r, counts[(train_src, test_src, variant)])
+        if main_table:
+            c = counts[(train_src, test_src, variant)]
+            rec["PPV"], rec["NPV"] = count_cell(*c["ppv"]), count_cell(*c["npv"])
         records.append(rec)
     table = pd.DataFrame(records)
+    if main_table:
+        table = table[["学習 → 評価", "補正"] + MAIN_COLUMNS]
     table.to_csv(table_path(cfg, NAME, ".csv"), index=False, quoting=csv.QUOTE_MINIMAL)
 
     cols = list(table.columns)
@@ -97,8 +113,9 @@ def main() -> None:
         else:
             prev = cells[0]
         lines.append("| " + " | ".join(cells) + " |")
-    lines += ["", f": 施設間の分類性能（最近傍重心法: 学習施設の SFT・髄膜腫の平均ベクトルのうち近い方に割り当てる。訓練・閾値なし）。"
-              "accuracy・感度・特異度は 該当数/例数 [Wilson score 95% CI]（スライドを独立とした二項比率の区間）、"
+    lines += ["", ": 施設間の分類性能（最近傍重心法: 学習施設の SFT・髄膜腫の平均ベクトルのうち近い方に割り当てる。訓練・閾値なし）。"
+              + ("感度・特異度・PPV・NPV" if main_table else "accuracy・感度・特異度")
+              + "は 該当数/例数 [Wilson score 95% CI]（スライドを独立とした二項比率の区間）、"
               f"その他は点推定 [95% CI]（テスト側施設の患者単位 bootstrap、{n_boot} 回）。"
               "感度は SFT を陽性とした値。AUC のスコアは d(髄膜腫平均) − d(SFT 平均)。"
               "色正規化（Macenko）= 院内のパッチを Macenko 法で EBRAINS の染色に合わせてから埋め込みを作り直したもの"
