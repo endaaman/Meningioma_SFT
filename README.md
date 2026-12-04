@@ -62,7 +62,7 @@ meanpool.py          # 平均プーリングのスライド埋め込み（TITAN 
 paper_color.py       # スライドごとの組織の平均色（CIELAB と Ruifrok–Johnston の H/E、32 パッチ）。Fig 2c の元（{paper.dir}/{version}/color/slide_color.csv。置き場は config の paper.dir）
 stain_response.py    # 埋め込みの施設間シフト方向 u への射影 s と、スライドの H/E 染色バランス（log H/E）の対応。施設内相関・施設差の色による説明割合・応答曲線・補正（GAN/Macenko）による Δs と色変化の対応（out/stain_response/）
 figs/                # 論文の図表を out/ の解析結果から組み立てる（重い計算はしない）
-  __init__.py        # 図表番号の唯一の定義。置き場 × 版ごとの登録表 REGISTRY（キー "{paper.dir}/{paper.version}": paper1/v2 = 1 本目（髄膜腫と SFT、既定。2026-12-04 に Neuro-Oncology Advances 向けに図表 6 点: Table 1・2 ＋ Fig 1〜4、Supplementary は Table S1〜S8・Fig S1〜S4）、paper1/v1 = 1 本目の初版（比較のため残す）、paper0/v3・paper0/v4 = 2026-12-03 までの版（凍結））
+  __init__.py        # 図表番号の唯一の定義。置き場 × 版ごとの登録表 REGISTRY（キー "{paper.dir}/{paper.version}": paper1/v3 = 1 本目（髄膜腫と SFT、既定。2026-12-04 に補正の記述と図表を絞った版: Table 1・2 ＋ Fig 1〜3（Fig 3 は樹形図 3 段）、Supplementary は Table S1〜S8・Fig S1〜S4）、paper1/v2 = その前の版（Neuro-Oncology Advances 向けの初版、比較のため残す。2026-12-04 に Neuro-Oncology Advances 向けに図表 6 点: Table 1・2 ＋ Fig 1〜4、Supplementary は Table S1〜S8・Fig S1〜S4）、paper1/v1 = 1 本目の初版（比較のため残す）、paper0/v3・paper0/v4 = 2026-12-03 までの版（凍結））
   # --- paper0/v4（paper0/v4/figures.md 先頭の仕様。出力は paper0/v4/{fig,tables}/。2 本目の出発点）---
   cohort_tumours.py  # Table 1: 腫瘍 × 施設の枚数と患者数（out/cohort_table/table1_counts.csv）
   meningioma_subtype_counts.py  # Table S1: 髄膜腫のサブタイプ別の枚数と患者数
@@ -83,23 +83,24 @@ figs/                # 論文の図表を out/ の解析結果から組み立て
   uncertainty_checks.py  # Table S6: 主要な指標の区間、検索の 1 位一致の区間と McNemar、当てはめと評価の分離、SFT と同じ枚数での確認（out/transfer_uncertainty/）
   acquisition_conditions.py  # Table S7: 撮像と標本の条件（out/acquisition/、型番は記録のまま）
   transfer_corrections_all.py  # Supplementary Data 1（CSV だけ）: 借りた補正の全数値（当て先 × 推定元 × 4 法）→ tables/dataS1_*.csv。番号は figs/__init__.py の SUPP_DATA
-  # --- paper0/v3 と paper1/v1・v2 で登録される ---
+  # --- paper0/v3 と paper1/v1・v2・v3 で登録される ---
   common.py          # 出力先・共通スタイル・保存
   tissue.py / umap_harmonization.py / shift_geometry.py / classification.py / subtype_structure.py / pathology_checks.py  # 図（内容名）
   umap_held_out.py   # Fig 7a–b（held-out 症例）の描画。pathology_checks.py から呼ぶ（単体では登録しない）
   cohort.py          # 表
   subtype_distance_heatmap.py / sft_distance.py / histotype.py / shift_sample_size.py  # Supplementary の図
   performance.py / histotype_performance.py / method_comparison.py / meanpool_comparison.py / stat6_groups.py  # Supplementary の表
-  stat6_separation.py  # Supplementary の表（paper1/v2 だけ）: STAT6 を染めた症例の中での SFT 対 髄膜腫（AUC・感度・特異度・PPV・NPV、逆向きの PPV・NPV、STAT6 記載あり対なしの AUC）。out/stat6_within_stained/ を読んで組むだけ
-  misassigned_cases.py # Supplementary の図（paper1/v2 だけ）: 診断と反対側に割り当てられた院内の症例の組織像。out/misassigned_cases/ を読んで組むだけ（パッチの差し替えは PICK）
-  sft_separation.py    # 本文の図（paper1/v2 だけ）: SFT と髄膜腫の分離と STAT6 の記載（a UMAP 補正なし、b 院内の距離の差を STAT6 の 4 群で、c EBRAINS の距離の差を SFT / Anaplastic / ほかの髄膜腫で。b の印は misassigned_cases の図の段）。既存の出力を読んで数を突き合わせるだけ
-  excluded_patient_histology.py  # 本文の図（paper1/v2 だけ）: 除外した EBRAINS の 1 患者の 3 枚の UMAP 上の位置と HE（out/excluded_patient/ を読んで組むだけ。パッチの差し替えは PICK）
-  subtype_alignment.py # 本文の図（paper1/v2 だけ）: サブタイプの構造。UMAP と樹形図を補正なし / 平行移動の 2 条件で（4 条件の樹形図は subtype_structure、5 条件の UMAP は umap_harmonization）
-  alt_slides.py        # Supplementary の表（paper1/v2 だけ）: 同じ症例の別の HE 標本での距離の差と割り当て（out/alt_slides/slides.csv、5 症例 19 枚。症例番号は出さない）
-  subtype_structure_checks.py  # Supplementary の表（paper1/v2 だけ）: サブタイプの構造の確認（out/review_noa_checks/ を並べるだけ）
+  stat6_separation.py  # Supplementary の表（paper1/v2・v3）: STAT6 を染めた症例の中での SFT 対 髄膜腫（AUC・感度・特異度・PPV・NPV、逆向きの PPV・NPV、STAT6 記載あり対なしの AUC）。out/stat6_within_stained/ を読んで組むだけ
+  misassigned_cases.py # Supplementary の図（paper1/v2・v3）: 診断と反対側に割り当てられた院内の症例の組織像。out/misassigned_cases/ を読んで組むだけ（パッチの差し替えは PICK）
+  sft_separation.py    # 本文の図（paper1/v2・v3）: SFT と髄膜腫の分離と STAT6 の記載（a UMAP 補正なし、b 院内の距離の差を STAT6 の 4 群で、c EBRAINS の距離の差を SFT / Anaplastic / ほかの髄膜腫で。b の印は misassigned_cases の図の段）。既存の出力を読んで数を突き合わせるだけ
+  excluded_patient_histology.py  # 本文の図（paper1/v2・v3）: 除外した EBRAINS の 1 患者の 3 枚の UMAP 上の位置と HE（out/excluded_patient/ を読んで組むだけ。パッチの差し替えは PICK）
+  subtype_dendrograms.py  # 本文の図（paper1/v3 だけ）: サブタイプの構造。樹形図 3 段（補正なし / 平行移動 / ComBat。見出しの数は髄膜腫の 12 群の数え方）。5 条件の UMAP と指標は umap_harmonization
+  subtype_alignment.py # 本文の図（paper1/v2 だけ。v3 では subtype_dendrograms に置き換えた）: サブタイプの構造。UMAP と樹形図を補正なし / 平行移動の 2 条件で（4 条件の樹形図は subtype_structure、5 条件の UMAP は umap_harmonization）
+  alt_slides.py        # Supplementary の表（paper1/v2・v3）: 同じ症例の別の HE 標本での距離の差と割り当て（out/alt_slides/slides.csv、5 症例 19 枚。症例番号は出さない）
+  subtype_structure_checks.py  # Supplementary の表（paper1/v2・v3）: サブタイプの構造の確認（out/review_noa_checks/ を並べるだけ）
   stat6_positions.py / excluded_patient.py / classification.py  # paper1/v2 では 2026-12-04 に登録を外した（上の 3 つの図に置き換えた。スクリプトは残す）
-  cohort_grades.py     # Table 1（paper1/v2 だけ）: cohort の表に、記録にある grade の内訳を足したもの（out/robustness_checks/grade_counts.csv）
-  assignment_checks.py / sft_side_meningiomas.py / dendrogram_sensitivity.py  # Supplementary の表（paper1/v2 だけ）: out/robustness_checks/ を読んで組むだけ
+  cohort_grades.py     # Table 1（paper1/v2・v3）: cohort の表に、記録にある grade の内訳を足したもの（out/robustness_checks/grade_counts.csv）
+  assignment_checks.py / sft_side_meningiomas.py / dendrogram_sensitivity.py  # Supplementary の表（paper1/v2・v3）: out/robustness_checks/ を読んで組むだけ
   meanpool_geometry.py  # 参考用（登録していない。figs.all では作らない）
   transfer_structure_preview.py  # プレビュー（登録していない）: 転移テストの「対の再構成」樹形図（TITAN、平行移動、段 = Δ の推定元）→ {paper.dir}/{version}/fig/_preview_transfer_structure.*（これまでの出力は paper0/v4/fig）。transfer_correction.py の後に uv run python -m figs.transfer_structure_preview
   slides_asno.py     # ASNO 発表用のスライド（登録していない。16:9・英語、補正なし / GAN / 平行移動の 3 条件だけ、v3 の Fig 2・3・5 と同じ入力を読むだけ）→ {paper.dir}/share/asno/（これまでの出力は paper0/share/asno/）（01 施設差の UMAP、02a/b GAN のパッチと色、03 3 条件の UMAP と施設差、04 対の回復の樹形図、05 まとめ。発表者向けの README.md は手書き）。uv run python -m figs.slides_asno

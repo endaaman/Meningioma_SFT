@@ -8,15 +8,15 @@
 
 - 構成・実行順: `README.md`
 - 原稿の置き場と約束: `paper1/README.md`
-- 図表の構成（Fig / Table ごとの主張・パネル・数値・状態）: `paper1/v2/figures.md`
-- 論文の骨組み（段落ごとの要素）: `paper1/v2/outline.md`
+- 図表の構成（Fig / Table ごとの主張・パネル・数値・状態）: `paper1/v3/figures.md`
+- 論文の骨組み（段落ごとの要素）と未決の一覧: `paper1/v3/outline.md`
 - 解析の判断の記録（試したこと・数字・決めたこと）: `paper1/decisions.md`
 - `paper0/` は 2026-12-03 までの原稿と記録（凍結。v1〜v4、decisions.md）。
 - 別論文の種: `out/ideas/`
 
 ## データ
 
-- `data`・`out`・`paper0`・`paper1` は `~/Sync/Projects/Meningioma_SFT/{data,out,paper0,paper1}` への symlink（git 管理外、Syncthing 同期）。原稿は `paper1/`（1 本目: 髄膜腫と SFT。現行は v2。v1 は初版で比較のため残す）。`paper0/` は 2026-12-03 までの原稿（凍結。それまでの `paper/` を改名）。図表の出力先は config の `paper.dir` / `paper.version`（既定 paper1 / v2）。
+- `data`・`out`・`paper0`・`paper1` は `~/Sync/Projects/Meningioma_SFT/{data,out,paper0,paper1}` への symlink（git 管理外、Syncthing 同期）。原稿は `paper1/`（1 本目: 髄膜腫と SFT。現行は v3。v2 は Neuro-Oncology Advances 向けの初版、v1 は初版で、比較のため残す）。`paper0/` は 2026-12-03 までの原稿（凍結。それまでの `paper/` を改名）。図表の出力先は config の `paper.dir` / `paper.version`（既定 paper1 / v3）。
 - 入力の original h5 は NFS（`/mnt/server42/個人用/山田/...`）への symlink。**NFS 上の既存ファイルは上書き・削除・リネームしない。** 新規作成が要るときは ken に確認。
 - **解析が読む院内の original は `data/patho2/embedding_cohort/`**（config の `embedding.patho2.original`）。`slide_override.py link` が張る symlink の集まりで、NFS の original h5（`data/patho2/embedding`）と、採用スライドを差し替えた症例の h5 を束ねる。差し替えの対応表は `data/patho2/slide_overrides.csv` の 1 か所（case_id, wsi_path, note）。差し替え先の h5（パッチ画素つき、数 GB）は `~/.local/share/meningioma_sft/slide_overrides/`（Sync の外）、埋め込みだけの写しが `data/patho2/slide_overrides/`。差し替えたら `slide_override.py` の docstring の順に作り直す。
 - 生成物（`centroid` / `gan` / `combat` / `affine_*` の h5、`out/`）は Sync 側の実体。
@@ -28,7 +28,7 @@
 - 補正の表示名とコード上の名前: 平行移動 = `centroid`、相似変換 = `affine_free`（正しい倍率・参考 = `affine_oracle`）、ComBat = `combat`、GAN = `gan`、色正規化（Macenko）= `macenko`。**表示名は `utils/display.py` の 1 か所**、コード上の名前・出力パスは変えない。
 - 条件の集合と並び: `utils/display.py` の `CONDITIONS_FULL`（補正なし → GAN → ComBat → 平行移動。樹形図・分類など）、`CONDITIONS_FIG3`（FULL ＋ Macenko、UMAP と補正の比較の図だけ。並びは 補正なし → Macenko → GAN → ComBat → 平行移動）、`CONDITIONS_CORE`、Supplementary 用は `CONDITIONS_SUPP*`（FIG3 に相似変換を足す）。Macenko は組織像と色の図の色の分布にも 4 群目として出す。図の番号は版ごとに変わるので、`figs/__init__.py` の登録表と各版の `figures.md` を見る。
 - 画像レベルの補正は 2 つ（GAN・Macenko）とも patho2 → EBRAINS の向きだけ。Macenko の目標は EBRAINS 全スライドから推定した 1 組（`out/macenko/target.npz`）で、スライドごとには合わせない。
-- スライドエンコーダは TITAN のみ。集約器の対照として CONCH パッチ埋め込みの単純平均（`meanpool.py`、`data/{site}/meanpool/{variant}/`、`load_data(..., aggregator="mean")`）を Supplementary の表だけに出す（幾何の数値は Results 本文）。本文の図表は TITAN。paper1/v2 では 2026-12-04 にこの表（`meanpool_comparison`）と施設差の解析の図表を登録から外した（2 本目に回す。`figs/__init__.py` の `P1_V2_UNREGISTERED`）。
+- スライドエンコーダは TITAN のみ。集約器の対照として CONCH パッチ埋め込みの単純平均（`meanpool.py`、`data/{site}/meanpool/{variant}/`、`load_data(..., aggregator="mean")`）を Supplementary の表だけに出す（幾何の数値は Results 本文）。本文の図表は TITAN。paper1/v2・v3 では 2026-12-04 にこの表（`meanpool_comparison`）と施設差の解析の図表を登録から外した（2 本目に回す。`figs/__init__.py` の `P1_V2_UNREGISTERED`）。
 - 施設 `ebrains` が基準（reference、補正しない側）。GAN は patho2 → EBRAINS の向きだけを使う（元コード: https://github.com/S-murakami1/wsi_gan、その設定のまま）。
 - 乱数は固定（seed 42）、学習は決定的。患者単位で分割（EBRAINS は `data/ebrains/patients.csv`、patho2 は 1 症例 = 1 患者）。
 
@@ -43,7 +43,7 @@
 
 - 原稿は日本語・pandoc markdown。主張は控えめに（「平行移動で十分」「補正どうしの差は決定的でない」）。
 - 投稿先の候補から Scientific Reports は外す（ken の希望）。
-- 1 本目（paper1/v2）の投稿先の第 1 候補は Neuro-Oncology Advances、だめなら Brain Tumor Pathology（ken 決定 2026-12-04）。本文の `<!-- NOA:begin to-supp -->` / `<!-- NOA:begin drop -->` 〜 `<!-- NOA:end -->` は、BTP に出し直すときに Supplementary に戻す・削る部分の印（`paper1/v2/assemble.py --target btp` で印を除いた字数。手順は `paper1/v2/outline.md`）。NOA 向けに本文へ足すときは同じ印で挟む。
+- 1 本目（paper1/v3）の投稿先の第 1 候補は Neuro-Oncology Advances、だめなら Brain Tumor Pathology（ken 決定 2026-12-04）。本文の `<!-- NOA:begin to-supp -->` / `<!-- NOA:begin drop -->` 〜 `<!-- NOA:end -->` は、BTP に出し直すときに Supplementary に戻す・削る部分の印（`paper1/v3/assemble.py --target btp` で印を除いた字数。手順は `paper1/v2/outline.md`）。NOA 向けに本文へ足すときは同じ印で挟む。
 
 ## git
 

@@ -36,7 +36,7 @@ def main() -> None:
     n_boot = cfg.get("lp_bootstrap", {}).get("n_boot", 2000)
     # paper1/v2（模擬査読 2026-12-04）: 見出しは「基準 → 判定」、balanced accuracy の区間は感度と特異度の Wilson の区間から、
     # 1 点に潰れた bootstrap の区間は点推定だけ（figs/performance.py と同じ書式）。ほかの版の出力は変えない。
-    revised = VERSION == "paper1/v2"
+    revised = VERSION in ("paper1/v2", "paper1/v3")
     head = HEAD_MAIN if revised else "学習 → 評価"
     records = []
     for (train_src, test_src, k, variant), g in bs.groupby(["train_source", "test_source", "k", "variant"], sort=False):

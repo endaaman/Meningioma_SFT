@@ -11,8 +11,10 @@
 
 図表の並びは置き場 × 版ごとの登録表（REGISTRY）で持ち、config の paper.dir と paper.version から作るキー "{dir}/{version}" で選ぶ
 （2026-12-03 に原稿の置き場を分け直した。ken 決定）:
-    paper1/v2   1 本目（髄膜腫と SFT）。既定。並びは P1_V2_*（2026-12-04 に本文の図を作り直した: 組織像 / SFT と髄膜腫の分離と STAT6 /
-                除外した 1 患者の UMAP と HE / サブタイプの構造。施設差と補正の解析は外した）
+    paper1/v3   1 本目（髄膜腫と SFT）。既定。並びは P1_V3_*（2026-12-04: 補正の記述と図表を絞った。本文は Table 1・2 ＋ Fig 1〜3:
+                組織像 / SFT と髄膜腫の分離と STAT6 / 樹形図 3 段（補正なし・平行移動・ComBat））
+    paper1/v2   Neuro-Oncology Advances 向けの初版（2026-12-04 の模擬査読を受けた版。比較のため残す）。並びは P1_V2_*（組織像 /
+                SFT と髄膜腫の分離と STAT6 / 除外した 1 患者の UMAP と HE / サブタイプの構造。施設差と補正の解析は外した）
     paper1/v1   1 本目の初版（比較のため残す）。並びは P1_V1_*（2026-12-03 に病理学的な発見を前にする並びに変えた。v3 の定数は共有しない）
     paper0/v3   2026-12-03 までの v3（凍結）。V3_*
     paper0/v4   同じく v4（腫瘍をまたぐ版、2 本目の出発点）。V4_*（paper0/v4/figures.md の先頭の仕様）
@@ -182,6 +184,40 @@ P1_V2_UNREGISTERED = list(P1_V1_UNREGISTERED) + [
     "histotype_performance", "meanpool_comparison",
 ]
 
+# ── paper1/v3（2026-12-04。v2 = Neuro-Oncology Advances 向けの初版はそのまま残す）─────────────────────────────────────────────
+# ken の決定（2026-12-04、NOA の査読者役 2 人の後）: 補正は深く追わず材料を少し並べる。「平行移動と ComBat でこれくらい対応する」を本文の
+#   樹形図に（subtype_dendrograms、3 段: 補正なし / 平行移動 / ComBat）。各種補正の比較は Supplementary の 1 枚（umap_harmonization）。
+#   除外した EBRAINS の 1 患者の図は Supplementary へ（査読者役 2 人が本文に値しないとした）。
+#   本文は 5 点（Table 1・2 ＋ Fig 1〜3）。6 点目は空けておく（染色の結果が出たら、SFT 側に割り当てられた症例の図を入れる余地）。
+#   外したもの: subtype_alignment（本文の UMAP ＋ 樹形図 2 段 → 樹形図 3 段に）、subtype_structure（4 段の樹形図。本文の 3 段と重なる）、
+#   method_comparison（umap_harmonization の棒グラフと同じ数字）。番号は本文で最初に引く順。
+P1_V3_MAIN = [
+    "tissue",                       # Fig 1 組織パッチと色の定量
+    "sft_separation",               # Fig 2 SFT と髄膜腫の分離と STAT6 の記載（UMAP ＋ 距離の差 2 方向）
+    "subtype_dendrograms",          # Fig 3 サブタイプの構造（樹形図 3 段: 補正なし / 平行移動 / ComBat）
+]
+P1_V3_TABLES = [
+    "cohort_grades",        # Table 1 データセット（grade の内訳つき）
+    "performance",          # Table 2 施設間の分類の成績（本文用に列を絞る: figs/performance.py の MAIN_COLUMNS）
+]
+P1_V3_SUPP = [
+    "misassigned_cases",              # Fig S1 診断と反対側に割り当てられた院内の症例の組織像
+    "sft_distance",                   # Fig S2 SFT からの距離
+    "excluded_patient_histology",     # Fig S3 除外した EBRAINS の 1 患者の 3 枚（UMAP 上の位置 ＋ HE。v2 では本文 Fig 3）
+    "umap_harmonization",             # Fig S4 UMAP と指標（各種補正の比較はこの 1 枚）
+]
+P1_V3_SUPP_TABLES = [
+    "knn_performance",                # Table S1 施設間の分類性能（スライド単位の k 近傍法）
+    "assignment_checks",              # Table S2 割り当ての確認
+    "stat6_separation",               # Table S3 STAT6 の記載がある症例の中での SFT 対 髄膜腫
+    "sft_side_meningiomas",           # Table S4 SFT 側に割り当てられた髄膜腫の内訳
+    "alt_slides",                     # Table S5 同じ症例の別の HE 標本での距離の差と割り当て
+    "stat6_groups",                   # Table S6 STAT6 の状態の群 × 条件
+    "dendrogram_sensitivity",         # Table S7 樹形図の感度分析（5 条件。Macenko 法と GAN の数はここ）
+    "subtype_structure_checks",       # Table S8 サブタイプの構造の確認（平行移動に依らない指標、偶然の水準、推定と評価の分離）
+]
+P1_V3_UNREGISTERED = list(P1_V2_UNREGISTERED) + ["subtype_alignment", "subtype_structure", "method_comparison"]
+
 REGISTRY = {
     "paper0/v3": {"MAIN": V3_MAIN, "TABLES": V3_TABLES, "SUPP": V3_SUPP, "SUPP_TABLES": V3_SUPP_TABLES, "SUPP_DATA": [],
                   "UNREGISTERED": V3_UNREGISTERED},
@@ -191,6 +227,8 @@ REGISTRY = {
                   "UNREGISTERED": P1_V1_UNREGISTERED},
     "paper1/v2": {"MAIN": P1_V2_MAIN, "TABLES": P1_V2_TABLES, "SUPP": P1_V2_SUPP, "SUPP_TABLES": P1_V2_SUPP_TABLES, "SUPP_DATA": [],
                   "UNREGISTERED": P1_V2_UNREGISTERED},
+    "paper1/v3": {"MAIN": P1_V3_MAIN, "TABLES": P1_V3_TABLES, "SUPP": P1_V3_SUPP, "SUPP_TABLES": P1_V3_SUPP_TABLES, "SUPP_DATA": [],
+                  "UNREGISTERED": P1_V3_UNREGISTERED},
 }
 _paper = _load_config().get("paper", {}) or {}
 VERSION = f"{_Path(str(_paper.get('dir', 'paper1'))).name}/{_paper.get('version', 'v1')}"   # 登録表のキー（置き場/版）
