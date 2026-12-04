@@ -17,7 +17,7 @@ import math
 
 import pandas as pd
 
-from figs import label
+from figs import VERSION, label
 from figs.common import SITE_DISPLAY, config, out_root, table_path
 
 NAME = "sft_side_meningiomas"
@@ -75,6 +75,8 @@ def main() -> None:
     lines = ["| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
     for _, r in table.iterrows():
         item = f"&emsp;{r['群'].strip()}" if r["群"].startswith("  ") else r["群"]
+        if VERSION == "paper1/v3":   # 模擬査読（v3）: 行名が折り返して行がずれて見えたので、サブタイプの行名の " meningioma" を省く（md だけ。csv はそのまま）
+            item = item.replace(" meningioma", "")
         lines.append(f"| {item} | " + " | ".join(str(r[c]) for c in cols[1:]) + " |")
     path = table_path(cfg, NAME, ".md")
     path.write_text("\n".join(lines) + "\n")

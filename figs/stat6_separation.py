@@ -18,7 +18,7 @@ import math
 
 import pandas as pd
 
-from figs import label
+from figs import VERSION, label
 from figs.common import CONDITION_LABELS_JA, config, out_root, table_path
 from utils.display import CONDITIONS_FIG3
 
@@ -98,7 +98,14 @@ def main() -> None:
     table.to_csv(table_path(cfg, NAME, ".csv"), index=False)
 
     lines = ["| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
-    lines += ["| " + " | ".join(str(r[c]) for c in cols) + " |" for _, r in table.iterrows()]
+    prev = None
+    for _, r in table.iterrows():
+        cells = [str(r[c]) for c in cols]
+        if VERSION == "paper1/v3" and cells[0] == prev:   # 模擬査読（v3）: 同じ集団の名前の繰り返しを空欄にする（csv はそのまま）
+            cells[0] = ""
+        else:
+            prev = cells[0]
+        lines.append("| " + " | ".join(cells) + " |")
     n_sub = int(men.loc[conds[0], "n_subtypes_used"])
     lines += ["", ": STAT6 の記載がある標本の中での SFT と髄膜腫の分離。"
               "院内の各スライドの値は、EBRAINS の髄膜腫の平均までの距離から SFT の平均までの距離を引いたもの（正なら SFT 側。Supplementary Table S3 と同じ値）。"

@@ -46,6 +46,19 @@ def main() -> None:
             rec[METRIC_JA[r["metric"]]] = format_cell(r, counts[(train_src, test_src, variant, k)], revised=revised)
         records.append(rec)
     table = pd.DataFrame(records)
+    if VERSION == "paper1/v3":
+        # 模擬査読（v3、2026-12-04）: 本文で使わない F1 macro と PR AUC を外し、SFT 側に割り当てられた髄膜腫の数と、そのうちの Anaplastic の数を足す
+        # （「SFT 側の髄膜腫は Anaplastic に多い」が判定の方法に依るかを見る列。スライドごとの割り当て predictions.csv を数えるだけ）。
+        table = table.drop(columns=[c for c in ("F1 macro", "PR AUC") if c in table.columns])
+        sub = {s: pd.read_csv(cfg["label"][s]["subtype"], dtype={"case_id": str}).set_index("case_id")["subtype"] for s in cfg["embedding"]}
+        extra = []
+        for (train_src, test_src, k, variant), _ in bs.groupby(["train_source", "test_source", "k", "variant"], sort=False):
+            pr = pd.read_csv(out_root(cfg) / "knn" / "binary" / f"trained_by_{train_src}" / variant / "predictions.csv", dtype={"case_id": str})
+            st = pr["case_id"].map(sub[test_src])
+            assert st.notna().all()
+            fp = (pr["true"] == 0) & (pr[f"pred_k{int(k)}"] == 1)
+            extra.append(f"{int(fp.sum())}（{int((fp & st.str.contains('Anaplastic', case=False)).sum())}）")
+        table["SFT 側の髄膜腫（うち Anaplastic）"] = extra
     table.to_csv(table_path(cfg, NAME, ".csv"), index=False, quoting=csv.QUOTE_MINIMAL)
 
     cols = list(table.columns)
