@@ -108,7 +108,7 @@ figs/                # 論文の図表を out/ の解析結果から組み立て
   stat6_positions.py / excluded_patient.py / classification.py  # paper1/v2 では 2026-12-04 に登録を外した（上の 3 つの図に置き換えた。スクリプトは残す）
   cohort_grades.py     # Table 1（paper1/v2・v3）: cohort の表に、記録にある grade の内訳を足したもの（out/robustness_checks/grade_counts.csv）
   assignment_checks.py / sft_side_meningiomas.py / dendrogram_sensitivity.py  # Supplementary の表（paper1/v2・v3）: out/robustness_checks/ を読んで組むだけ
-  cohort_flow.py           # 2 コホートの流れ図（paper1/v3 の Supplementary。out/review_noa_v3c_checks/cohort_flow.csv を読んで箱を描くだけ）。paper1/v3 の assignment_checks は、パッチ埋め込みの単純平均の行と、除外した 1 患者を含めた場合の行も同じ出力から足す
+  cohort_flow.py           # 2 コホートの流れ図（paper1/v3 の Supplementary。out/review_noa_v3c_checks/cohort_flow.csv を読んで箱を描くだけ。院内の列はコホートの箱から始め、CSV の上流の行 listed / not_selected は読まない）。paper1/v3 の assignment_checks は、パッチ埋め込みの単純平均の行と、除外した 1 患者を含めた場合の行も同じ出力から足す
   meanpool_geometry.py  # 参考用（登録していない。figs.all では作らない）
   transfer_structure_preview.py  # プレビュー（登録していない）: 転移テストの「対の再構成」樹形図（TITAN、平行移動、段 = Δ の推定元）→ {paper.dir}/{version}/fig/_preview_transfer_structure.*（これまでの出力は paper0/v4/fig）。transfer_correction.py の後に uv run python -m figs.transfer_structure_preview
   slides_asno.py     # ASNO 発表用のスライド（登録していない。16:9・英語、補正なし / GAN / 平行移動の 3 条件だけ、v3 の Fig 2・3・5 と同じ入力を読むだけ）→ {paper.dir}/share/asno/（これまでの出力は paper0/share/asno/）（01 施設差の UMAP、02a/b GAN のパッチと色、03 3 条件の UMAP と施設差、04 対の回復の樹形図、05 まとめ。発表者向けの README.md は手書き）。uv run python -m figs.slides_asno

@@ -1,9 +1,10 @@
-"""2 コホートの流れ図（Supplementary）: 一覧 → 除外 → コホート → SFT / 髄膜腫 →（院内だけ）STAT6 の記載。
+"""2 コホートの流れ図（Supplementary）: EBRAINS は 一覧 → 除外 → コホート → SFT / 髄膜腫、院内は コホート → SFT / 髄膜腫 → STAT6 の記載。
 
-箱の数は review_noa_v3c_checks.py の出力を読むだけ（ここでは数えない）。描くのは、記録で件数を確かめられる段だけ:
+箱の数は review_noa_v3c_checks.py の出力を読むだけ（ここでは数えない）。描くのは、件数と中身を確かめられる段だけ:
     EBRAINS   公開の注釈にある髄膜腫と Haemangiopericytoma のスライド → 読めなかった 1 枚と、2 つの診断を持つ 1 患者の 3 枚を除外 → コホート
-    院内      脳腫瘍の診断記録のうち WSI のある検体（2017–2024 年）→ 髄膜腫・SFT として選ばれなかった検体 → コホート → STAT6 の記載
-院内の上流（診断記録の全体から WSI のある検体まで）と、選ばれなかった検体の理由の内訳は、記録から件数を確かめられないので描かない。
+    院内      期間中に教室で診断された脳腫瘍の検体のうち、髄膜腫または SFT と診断された検体（コホート）→ STAT6 の記載
+院内の列はコホートの箱から始める（2026-12-05）。cohort_flow.csv にある院内の上流の行（検体の一覧の件数 listed / not_selected）は、
+何の集まりかを確かめていない数なので読まない。
 
 入力: output_dir/review_noa_v3c_checks/cohort_flow.csv（site, step, key, n_slides, n_patients）
 出力: fig/{fig Sn}_cohort_flow.{png,pdf}（番号は figs/__init__.py）
@@ -59,11 +60,13 @@ def main() -> None:
         s = f"{_n(r.n_slides)} {unit}"
         return s + (f" ({_n(r.n_patients)} patients)" if pd.notna(r.n_patients) else "")
 
-    fig, ax = plt.subplots(figsize=(8.4, 5.6))
+    y0 = 0.24                                     # 下端（箱はここより上にしか置かない。1 行の高さ LH は高さ 5.6 in で軸の 0–1 を取ったときの値なので、図の高さを合わせて縮める）
+    fig, ax = plt.subplots(figsize=(8.4, 5.6 * (1 - y0)))
     ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1)
+    ax.set_ylim(y0, 1)
     ax.axis("off")
-    y1, y2, y3, y4, top5 = 0.895, 0.74, 0.585, 0.445, 0.345
+    y1, y2, y3, y4 = 0.895, 0.74, 0.585, 0.445
+    yg, top5 = 0.712, 0.612                       # 院内の列: SFT / 髄膜腫の段と、STAT6 の箱の上端（コホートの箱は y1）
 
     def column(site: str, xc: float, w: float, title: str, listed: str, excluded: str, cohort: str, x_sft: float, w_sft: float, x_men: float, w_men: float):
         ax.text(xc, 0.985, title, ha="center", va="center", fontsize=FONT + 1, fontweight="bold")
@@ -87,12 +90,17 @@ def main() -> None:
            "Slides listed as meningioma or\nhaemangiopericytoma in the public annotation\n" + sp(ref, "listed"),
            f"Excluded\n{_n(un.n_slides)} slide: public file unreadable\n{_n(cf.n_slides)} slides: {_n(cf.n_patients)} patient with SFT and\natypical meningioma diagnoses",
            f"{SITE_DISPLAY[ref]} cohort\n" + sp(ref, "cohort"), 0.105, 0.19, 0.315, 0.19)
-    # ── 院内
+    # ── 院内（コホートの箱から始める）
     xs, ws, xm, wm = 0.5525, 0.225, 0.835, 0.31
-    b_sft, b_men = column(oth, 0.715, 0.55, f"{SITE_DISPLAY[oth]} cohort",
-                          "Specimens with a whole-slide image in the\nbrain tumour diagnostic records, 2017–2024\n" + sp(oth, "listed", "specimens"),
-                          "Not selected as meningioma or SFT\n" + sp(oth, "not_selected", "specimens"),
-                          f"{SITE_DISPLAY[oth]} cohort (one HE slide per specimen)\n" + sp(oth, "cohort"), xs, ws, xm, wm)
+    ax.text(0.715, 0.985, f"{SITE_DISPLAY[oth]} cohort", ha="center", va="center", fontsize=FONT + 1, fontweight="bold")
+    _, b1 = _box(ax, 0.715, y1 - LH / 2, 0.55, "Brain tumour specimens diagnosed at the department,\nOct 2017–Dec 2024, with a diagnosis of meningioma or SFT\n"
+                 "(one HE slide per specimen)\n" + sp(oth, "cohort"), bold_first=False)
+    b_par = []
+    for x, ww, key, name, fill in ((xs, ws, "sft", "SFT", SFT_FILL), (xm, wm, "meningioma", "Meningioma", MEN_FILL)):
+        t4, b4 = _box(ax, x, yg, ww, name + "\n" + sp(oth, key).replace(" (", "\n("), fill=fill)
+        _arrow(ax, (x, b1), (x, t4))
+        b_par.append(b4)
+    b_sft, b_men = b_par
     # STAT6（院内だけ）
     n_rep, n_rev, n_same = (int(f.loc[(oth, k)].n_slides) for k in ("sft_stat6_by_report", "sft_stat6_by_slide_review", "sft_stat6_by_same_patient"))
     pos = f.loc[(oth, "sft_stat6_nuclear_positive")]
@@ -113,9 +121,9 @@ def main() -> None:
         low.append(b5)
     ax.text(xm, min(low[1:]) - 0.02, f"{both} patients have slides in both groups", ha="center", va="center", fontsize=FONT - 1.5, color="#444444")
     # 判定（2 方向）
-    _box(ax, 0.5025, 0.055, 0.985, "Nearest-centroid assignment of each slide, with the other cohort as the reference (both directions)", bold_first=False)
+    _box(ax, 0.5025, 0.30, 0.985, "Nearest-centroid assignment of each slide, with the other cohort as the reference (both directions)", bold_first=False)
     save(fig, cfg, NAME)
-    print(f"  {SITE_DISPLAY[ref]}: {sp(ref, 'listed')} -> {sp(ref, 'cohort')} / {SITE_DISPLAY[oth]}: {sp(oth, 'listed', 'specimens')} -> {sp(oth, 'cohort')}")
+    print(f"  {SITE_DISPLAY[ref]}: {sp(ref, 'listed')} -> {sp(ref, 'cohort')} / {SITE_DISPLAY[oth]}: {sp(oth, 'cohort')}")
 
 
 if __name__ == "__main__":
