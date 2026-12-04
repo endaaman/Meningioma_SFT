@@ -71,6 +71,13 @@ def main() -> None:
             if (oth, dx, key) in g_idx.index or (ref, dx, key) in g_idx.index:
                 rec.append({"群": f"  {name}", c_in: cell(g_idx, (oth, dx, key)), c_eb: cell(g_idx, (ref, dx, key)), cols[3]: DASH, cols[4]: DASH})
     table = pd.DataFrame(rec, columns=cols)
+    if VERSION == "paper1/v3":
+        # Supplementary の表の整理（2026-12-04）: 等しい重みの 2 列（合計は assignment_checks の表、内訳は Supplementary Results の文）と、
+        # すべて SFT 側だった SFT の grade 別の行（Table 1 と Table 2 から読める）を落とす。
+        cols = cols[:3]
+        i = table.index[table["群"].str.startswith("SFT、記録にある grade 別")][0]
+        assert all(k == n for k, n in (c.split("/") for c in table.loc[i + 1:, cols[1:]].to_numpy().ravel() if c not in (DASH, ""))), "SFT の grade 別に SFT 側でない標本がある"
+        table = table.loc[:i - 1, cols]
     table.to_csv(table_path(cfg, NAME, ".csv"), index=False)
     lines = ["| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
     for _, r in table.iterrows():

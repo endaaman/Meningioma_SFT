@@ -9,7 +9,13 @@ robustness_checks.py の出力を並べるだけ（ここでは計算しない�
     5. 患者を単位にした確認（paper1/v3 から。review_noa_v3_checks.py の出力があるとき）: その患者の標本がすべて正しい側の患者の数、
        各患者の最初の標本 1 枚に絞った評価、STAT6 の 2 群の両方に標本がある患者を除いた・各患者 1 枚に絞った AUC
 
+paper1/v3（2026-12-04、Supplementary の表を 4 つに整理）: この表が「割り当ての確認」の 1 枚になる（main_v3）。
+    k 近傍法（補正なしの 2 方向 × k = 1・5・15。knn.py の出力）を足し、Table 2 の補正なしの行と同じ値の行（全標本、全スライドの平均）を落とし、
+    STAT6 の 2 群の AUC の行は figs/stat6_recorded.py の表へ移し、列に「SFT 側の髄膜腫（うち Anaplastic）」を足す。ほかの版の出力は変えない。
+
 入力: output_dir/robustness_checks/{magnification.csv, magnification_reverse.csv, equal_weight.csv, stat6_adjusted.csv}
+      output_dir/knn/binary/{bootstrap,confusion}.csv と trained_by_*/original/predictions.csv、output_dir/stat6/cases.csv、
+      output_dir/acquisition/slide_metadata.csv、output_dir/robustness_checks/equal_weight_by_subtype.csv（paper1/v3 だけ）
       output_dir/review_noa_v3_checks/{patient_level.csv, stat6_patient_overlap.csv}（paper1/v3 だけ）
 出力: tables/{table S n}_assignment_checks.{csv,md}（番号は figs/__init__.py）
 
@@ -47,9 +53,115 @@ def auc(v: float, lo: float, hi: float) -> str:
     return f"{v:.3f} [{lo:.3f}, {hi:.3f}]"
 
 
+def main_v3(cfg: dict) -> None:
+    """paper1/v3 の「割り当ての確認（補正なし）」。既存の出力を並べるだけ（数えるのは SFT 側の髄膜腫とそのうちの Anaplastic だけ）。"""
+    from figs.performance import HEAD_MAIN, point_or_interval, proportion_counts
+    root, knn, v3 = out_root(cfg) / "robustness_checks", out_root(cfg) / "knn" / "binary", out_root(cfg) / "review_noa_v3_checks"
+    ref = cfg["reference"]
+    oth = next(s for s in cfg["embedding"] if s != ref)
+    E, P = SITE_DISPLAY[ref], SITE_DISPLAY[oth]
+    last = "SFT 側の髄膜腫（うち Anaplastic）"
+    cols = [HEAD_MAIN, "確認", "設定", "SFT / 髄膜腫", "感度", "特異度", "Balanced accuracy", "ROC AUC [95% 区間]", last]
+    sub = {s: pd.read_csv(cfg["label"][s]["subtype"], dtype={"case_id": str}).set_index("case_id")["subtype"] for s in cfg["embedding"]}
+    is_ana = lambda site, ids: int(ids.map(sub[site]).str.contains("Anaplastic", case=False).sum())   # noqa: E731
+
+    def row(direction, check, setting, n_sft, n_men, tp, tn, ba, auc_cell, side) -> dict:
+        return {HEAD_MAIN: direction, "確認": check, "設定": setting, "SFT / 髄膜腫": f"{n_sft} / {n_men}", "感度": frac(tp, n_sft),
+                "特異度": frac(tn, n_men), "Balanced accuracy": f"{ba:.3f}", cols[7]: auc_cell, last: side}
+
+    # k 近傍法（補正なし）。割合は confusion.csv、AUC は bootstrap.csv（knn.py）、SFT 側の髄膜腫は predictions.csv から数える
+    bs = pd.read_csv(knn / "bootstrap.csv")
+    counts = proportion_counts(pd.read_csv(knn / "confusion.csv"), ["train_source", "test_source", "variant", "k"])
+    knn_rows = {}
+    for train, test in ((ref, oth), (oth, ref)):
+        pr = pd.read_csv(knn / f"trained_by_{train}" / COND / "predictions.csv", dtype={"case_id": str})
+        for k in sorted(bs["k"].unique()):
+            c = counts[(train, test, COND, k)]
+            (tp, n_sft), (tn, n_men) = c["sensitivity"], c["specificity"]
+            b = bs[(bs["train_source"] == train) & (bs["test_source"] == test) & (bs["variant"] == COND) & (bs["k"] == k)].set_index("metric")
+            fp = pr[(pr["true"] == 0) & (pr[f"pred_k{int(k)}"] == 1)]
+            assert len(fp) == n_men - tn
+            knn_rows.setdefault(train, []).append(row("", "k 近傍法", f"k = {int(k)}", n_sft, n_men, tp, tn, b.loc["balanced_accuracy", "value"],
+                                                      point_or_interval(b.loc["roc_auc"]), f"{len(fp)}（{is_ana(test, fp['case_id'])}）"))
+
+    # 最近傍重心法で SFT 側に割り当てられた院内の髄膜腫（補正なし、EBRAINS の平均）と、その標本の対物の倍率
+    cases = pd.read_csv(out_root(cfg) / "stat6" / "cases.csv", dtype={"case_id": str})
+    cases = cases[(cases["condition"] == COND) & (cases["centroid_site"] == ref)]
+    meta = pd.read_csv(out_root(cfg) / "acquisition" / "slide_metadata.csv", dtype={"slide_id": str})
+    obj = meta[meta["site"] == oth].set_index("slide_id")["objective"].round().astype(int)
+    fp_in = cases[(cases["diagnosis"] != "SFT") & (cases["assigned"] == "SFT")].assign(objective=lambda d: d["case_id"].map(obj))
+    assert fp_in["objective"].notna().all()
+
+    rec = []
+    # ── EBRAINS の平均で院内を判定
+    d1 = f"{E} → {P}"
+    rec += [dict(r, **{HEAD_MAIN: d1}) for r in knn_rows[ref]]
+    mag = pd.read_csv(root / "magnification.csv")
+    for r in mag[(mag["condition"] == COND) & (mag["objective"] != "all")].itertuples():
+        g = fp_in[fp_in["objective"] == int(r.objective.rstrip("x"))]
+        assert len(g) == int(r.fp), (r.objective, len(g), r.fp)
+        rec.append(row(d1, "撮像の倍率", f"対物 {r.objective.rstrip('x')} 倍で撮った標本だけを判定", int(r.n_sft), int(r.n_men), int(r.tp), int(r.tn),
+                       r.balanced_accuracy, auc(r.auc, r.auc_lo, r.auc_hi), f"{len(g)}（{is_ana(oth, g['case_id'])}）"))
+    ew = pd.read_csv(root / "equal_weight.csv")
+    ews = pd.read_csv(root / "equal_weight_by_subtype.csv")
+    ews = ews[ews["meningioma_mean"] != "all slides"]
+
+    def equal_weight(direction: str, train: str, test: str) -> dict:
+        r = ew[(ew["condition"] == COND) & (ew["train"] == train) & (ew["meningioma_mean"] != "all slides")].iloc[0]
+        g = ews[ews["test"] == test]
+        side, ana = int(g["n_sft_side"].sum()), int(g.loc[g["subtype"].str.contains("Anaplastic", case=False), "n_sft_side"].sum())
+        assert side == int(r.fp), (side, r.fp)
+        return row(direction, "髄膜腫の平均の重み", "サブタイプごとの平均の平均（サブタイプを等しい重み）", int(r.n_sft), int(r.n_men), int(r.tp), int(r.tn),
+                   r.balanced_accuracy, auc(r.auc, r.auc_lo, r.auc_hi), f"{side}（{ana}）")
+
+    rec.append(equal_weight(d1, ref, oth))
+    pl = pd.read_csv(v3 / "patient_level.csv")
+    ja = {"patient (all specimens of the patient correct)": "患者の数（その患者の標本がすべて正しい側）",
+          "first_both": "各患者の最初の標本 1 枚（基準側の平均も各患者 1 枚）"}
+
+    def patients(direction: str, reference: str) -> list[dict]:
+        out = []
+        for key, name in ja.items():
+            r = pl[(pl["reference"] == reference) & (pl["analysis"] == key)].iloc[0]
+            out.append(row(direction, "患者を単位にした確認", name, int(r.tp + r.fn), int(r.tn + r.fp), int(r.tp), int(r.tn), r.balanced_accuracy, DASH, DASH))
+        return out
+
+    rec += patients(d1, ref)
+    # ── 院内の平均で EBRAINS を判定
+    d2 = f"{P} → {E}"
+    rec += [dict(r, **{HEAD_MAIN: d2}) for r in knn_rows[oth]]
+    rev = pd.read_csv(root / "magnification_reverse.csv")
+    for r in rev[(rev["condition"] == COND) & (rev["train_objective"] != "all")].itertuples():
+        rec.append(row(d2, "撮像の倍率", f"院内の平均を対物 {r.train_objective.rstrip('x')} 倍の標本だけから求める（SFT {r.n_train_sft} 枚、髄膜腫 {r.n_train_men} 枚）",
+                       int(r.n_sft), int(r.n_men), int(r.tp), int(r.tn), r.balanced_accuracy, auc(r.auc, r.auc_lo, r.auc_hi),
+                       f"{int(r.fp)}（{int(r.anaplastic_sft_side)}）"))
+    rec.append(equal_weight(d2, oth, ref))
+    rec += patients(d2, oth)
+
+    table = pd.DataFrame(rec, columns=cols)
+    table.to_csv(table_path(cfg, NAME, ".csv"), index=False)
+    lines = ["| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
+    prev = [None, None]
+    for _, r in table.iterrows():
+        cells = [str(r[c]) for c in cols]
+        key = [cells[0], cells[1]]
+        if key[0] == prev[0]:
+            cells[0] = ""
+            if key[1] == prev[1]:
+                cells[1] = ""
+        prev = key
+        lines.append("| " + " | ".join(cells) + " |")
+    path = table_path(cfg, NAME, ".md")
+    path.write_text("\n".join(lines) + "\n")
+    print(table.to_string(index=False))
+    print(f"  saved: {table_path(cfg, NAME, '.csv')} / {path.name}")
+
+
 def main() -> None:
     print(f"[{label(NAME)}] {NAME}")
     cfg = config()
+    if VERSION == "paper1/v3":
+        return main_v3(cfg)
     root = out_root(cfg) / "robustness_checks"
     ref = cfg["reference"]
     oth = next(s for s in cfg["embedding"] if s != ref)

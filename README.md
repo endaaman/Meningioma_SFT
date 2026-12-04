@@ -99,6 +99,10 @@ figs/                # 論文の図表を out/ の解析結果から組み立て
   subtype_alignment.py # 本文の図（paper1/v2 だけ。v3 では subtype_dendrograms に置き換えた）: サブタイプの構造。UMAP と樹形図を補正なし / 平行移動の 2 条件で（4 条件の樹形図は subtype_structure、5 条件の UMAP は umap_harmonization）
   alt_slides.py        # Supplementary の表（paper1/v2・v3）: 同じ症例の別の HE 標本での距離の差と割り当て（out/alt_slides/slides.csv の 5 症例 19 枚のうち、解析に用いる標本を対応表 slide_override.table で指定している症例を除いた 3 症例 13 枚。症例番号は出さない）
   subtype_structure_checks.py  # Supplementary の表（paper1/v2・v3）: サブタイプの構造の確認（out/review_noa_checks/ を並べるだけ）
+  stat6_recorded.py    # Supplementary の表（paper1/v3 だけ。2026-12-04 の表の整理）: STAT6 の記載で分けた院内の標本。群ごとの値 ＋ 2 群を見分ける AUC（stat6_separation と stat6_groups をまとめたもの。補正なし）
+  subtype_correspondence.py  # Supplementary の表（paper1/v3 だけ）: 施設をまたいだサブタイプの対応。樹形図の感度分析 ＋ 最も近い群の数と偶然の水準（dendrogram_sensitivity と subtype_structure_checks の中段をまとめたもの）
+                       # paper1/v3 の Supplementary の表は 4 つ（assignment_checks = 割り当ての確認に k 近傍法を入れたもの、stat6_recorded、sft_side_meningiomas、subtype_correspondence）。
+                       # knn_performance / stat6_separation / stat6_groups / alt_slides / dendrogram_sensitivity / subtype_structure_checks は v3 では登録を外した（v2 用に残す）
   stat6_positions.py / excluded_patient.py / classification.py  # paper1/v2 では 2026-12-04 に登録を外した（上の 3 つの図に置き換えた。スクリプトは残す）
   cohort_grades.py     # Table 1（paper1/v2・v3）: cohort の表に、記録にある grade の内訳を足したもの（out/robustness_checks/grade_counts.csv）
   assignment_checks.py / sft_side_meningiomas.py / dendrogram_sensitivity.py  # Supplementary の表（paper1/v2・v3）: out/robustness_checks/ を読んで組むだけ

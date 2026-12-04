@@ -27,7 +27,7 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from figs import label
+from figs import VERSION, label
 from figs.common import (CONDITION_COLORS, CONDITION_LABELS, CONDITION_LABELS_SHORT, FONT, config, out_root, panel,
                          save, src_markers)
 from utils.display import CONDITIONS_FIG3, SITE_LABELS, ordered_subtypes, shorten, subtype_color_map
@@ -38,6 +38,11 @@ TITLES = {**CONDITION_LABELS, "original": "Uncorrected"}
 TIERS = [("none", [0]), ("image", [1, 2]), ("embedding", [3, 4])]   # VARIANTS の添字
 NULL_KIND = "within_subtype"  # chance level の基準（サブタイプ内で施設ラベルを並べ替え）
 NULL_STATE = "original"       # chance level は補正なし条件の帰無平均（本文・Table S3・Fig S4 と同じ基準。条件平均は使わない）
+# paper1/v3（2026-12-04、Supplementary の整理）: 補正なし・ComBat・平行移動の UMAP は本文の図（subtype_dendrograms の a–c）にあるので、
+# ここの UMAP は画像に掛ける補正の 2 枚（Macenko 法、GAN）だけにする。隣り合う組は本文・表と同じ髄膜腫の 12 群で数える
+# （robustness_checks の dendrogram_sensitivity.csv の全群の行。method_compare の値は SFT を含む 13 群）。ほかの版の出力は変えない。
+V3 = VERSION == "paper1/v3"
+UMAP_VARIANTS = ["macenko", "gan"] if V3 else list(VARIANTS)
 
 
 def _draw_umap(ax: plt.Axes, coords: pd.DataFrame, sub_map: dict, src_mkr: dict) -> None:
@@ -109,16 +114,32 @@ def build(cfg: dict) -> plt.Figure:
     sub_map = subtype_color_map(subs, cfg)
     src_mkr = src_markers(cfg, sorted(coords["original"]["source"].unique()))
 
+    n_adj = n_sub
+    if V3:
+        ds = pd.read_csv(root / "robustness_checks" / "dendrogram_sensitivity.csv")
+        ds = ds[ds["set"] == "all groups in both cohorts"].set_index("condition")
+        assert (s.loc[VARIANTS, "adjacent_pairs"].astype(int) == ds.loc[VARIANTS, "adjacent_pairs_meningioma"].astype(int) + 1).all(), \
+            "隣り合う組: 13 群の数が 12 群の数 + 1 でない（SFT の組が隣り合っていない条件がある）"
+        s = s.copy()
+        s.loc[VARIANTS, "adjacent_pairs"] = ds.loc[VARIANTS, "adjacent_pairs_meningioma"].astype(float)
+        n_adj = int(ds["n_meningioma_groups"].iloc[0])
+    letters = iter("abcdefg")
+
     fig = plt.figure(figsize=(7.2, 6.7))
     gs = GridSpec(4, 1, figure=fig, height_ratios=[1.1, 0.16, 0.95, 1.0], hspace=0.62)
-    top = gs[0].subgridspec(1, len(VARIANTS), wspace=0.12)
-    for i, v in enumerate(VARIANTS):
-        ax = fig.add_subplot(top[0, i])
+    if V3:   # UMAP 2 枚を中央に寄せる（左右に余白の列）
+        top = gs[0].subgridspec(1, 4, width_ratios=[0.6, 1, 1, 0.6], wspace=0.25)
+        slots = [top[0, 1], top[0, 2]]
+    else:
+        top = gs[0].subgridspec(1, len(VARIANTS), wspace=0.12)
+        slots = [top[0, i] for i in range(len(VARIANTS))]
+    for i, v in enumerate(UMAP_VARIANTS):
+        ax = fig.add_subplot(slots[i])
         _draw_umap(ax, coords[v], sub_map, src_mkr)
         ax.set_title(TITLES[v], fontsize=FONT)
         if i:
             ax.set_ylabel("")
-        panel(ax, "abcde"[i], x=-0.04)
+        panel(ax, next(letters), x=-0.04)
 
     # 凡例は UMAP の下に横並び（a–e 共通）
     ax_leg = fig.add_subplot(gs[1]); ax_leg.axis("off")
@@ -136,8 +157,8 @@ def build(cfg: dict) -> plt.Figure:
          xlabels=False)
     _bar(axf[2], s, "ilisi", "iLISI (site)", "{:.2f}", ref=float(null["ilisi"]), ref_label="chance", arrow="↑",
          xlabels=False)
-    _bar(axf[3], s, "adjacent_pairs", f"Adjacent same-subtype\npairs (/{n_sub})", "{:.0f}", arrow="↑", xlabels=False)
-    panel(axf[0], "f", x=-0.42, y=1.22)
+    _bar(axf[3], s, "adjacent_pairs", f"Adjacent same-subtype\npairs (/{n_adj})", "{:.0f}", arrow="↑", xlabels=False)
+    panel(axf[0], next(letters) if V3 else "f", x=-0.42, y=1.22)
 
     # g: 病変の構造を壊していないか（補正しすぎ）
     row_g = gs[3].subgridspec(1, 4, wspace=0.55)
@@ -148,7 +169,7 @@ def build(cfg: dict) -> plt.Figure:
     _bar(axg[2], s, "clisi", "cLISI (subtype)", "{:.2f}", arrow="↓")
     _bar(axg[3], s, "subtype_dist_mismatch", "Site mismatch of\nsubtype distances (%)", "{:.1f}", scale=100,
          arrow="↓")
-    panel(axg[0], "g", x=-0.42, y=1.22)
+    panel(axg[0], next(letters) if V3 else "g", x=-0.42, y=1.22)
     for ax in axg:
         _tiers(ax)
     return fig

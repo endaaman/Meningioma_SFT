@@ -207,16 +207,17 @@ P1_V3_SUPP = [
     "umap_harmonization",             # Fig S4 UMAP と指標（各種補正の比較はこの 1 枚）
 ]
 P1_V3_SUPP_TABLES = [
-    "knn_performance",                # Table S1 施設間の分類性能（スライド単位の k 近傍法）
-    "assignment_checks",              # Table S2 割り当ての確認
-    "stat6_separation",               # Table S3 STAT6 の記載がある症例の中での SFT 対 髄膜腫
-    "sft_side_meningiomas",           # Table S4 SFT 側に割り当てられた髄膜腫の内訳
-    "alt_slides",                     # Table S5 同じ症例の別の HE 標本での距離の差と割り当て
-    "stat6_groups",                   # Table S6 STAT6 の状態の群 × 条件
-    "dendrogram_sensitivity",         # Table S7 樹形図の感度分析（5 条件。Macenko 法と GAN の数はここ）
-    "subtype_structure_checks",       # Table S8 サブタイプの構造の確認（平行移動に依らない指標、偶然の水準、推定と評価の分離）
+    # 2026-12-04（ken「そのように整理してください」。検討は paper1/v3/review/supp_table_review_20261204.md）: 8 表 → 4 表。
+    #   外したのは重複（Table 2 と同じ値の行、5 条件で同じ値の行、本文で使わない補正 4 条件の行）と、別の標本の表（文で足りる）。
+    "assignment_checks",              # Table S1 割り当ての確認（補正なし）: k 近傍法、撮像の倍率、髄膜腫の平均の重み、患者単位
+    "stat6_recorded",                 # Table S2 STAT6 の記載で分けた院内の標本（群ごとの値 ＋ 2 群を見分ける AUC。stat6_separation と stat6_groups をまとめた）
+    "sft_side_meningiomas",           # Table S3 SFT 側に割り当てられた髄膜腫の内訳（サブタイプ別、Anaplastic 対 ほか、grade 別）
+    "subtype_correspondence",         # Table S4 施設をまたいだサブタイプの対応（樹形図の感度分析 ＋ 最も近い群の数と偶然の水準。5 条件）
 ]
-P1_V3_UNREGISTERED = list(P1_V2_UNREGISTERED) + ["subtype_alignment", "subtype_structure", "method_comparison"]
+P1_V3_UNREGISTERED = list(P1_V2_UNREGISTERED) + ["subtype_alignment", "subtype_structure", "method_comparison",
+                                                 # 2026-12-04 の表の整理で外したもの（スクリプトと out/ は残す。古い番号付きの出力は all の掃除で消す）
+                                                 "knn_performance", "stat6_separation", "alt_slides", "stat6_groups",
+                                                 "dendrogram_sensitivity", "subtype_structure_checks"]
 
 REGISTRY = {
     "paper0/v3": {"MAIN": V3_MAIN, "TABLES": V3_TABLES, "SUPP": V3_SUPP, "SUPP_TABLES": V3_SUPP_TABLES, "SUPP_DATA": [],
