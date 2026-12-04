@@ -12,11 +12,14 @@ robustness_checks.py の出力を並べるだけ（ここでは計算しない�
 paper1/v3（2026-12-04、Supplementary の表を 4 つに整理）: この表が「割り当ての確認」の 1 枚になる（main_v3）。
     k 近傍法（補正なしの 2 方向 × k = 1・5・15。knn.py の出力）を足し、Table 2 の補正なしの行と同じ値の行（全標本、全スライドの平均）を落とし、
     STAT6 の 2 群の AUC の行は figs/stat6_recorded.py の表へ移し、列に「SFT 側の髄膜腫（うち Anaplastic）」を足す。ほかの版の出力は変えない。
+    2026-12-04（査読者役が繰り返し挙げた指摘）: 2 つの確認を足した。パッチ埋め込みの単純平均をスライド埋め込みに用いた最近傍重心法
+    （nc.py --aggregator mean の出力）と、除外した EBRAINS の 1 患者の 3 枚をコホートに含めた場合（review_noa_v3c_checks.py の出力）。
 
 入力: output_dir/robustness_checks/{magnification.csv, magnification_reverse.csv, equal_weight.csv, stat6_adjusted.csv}
       output_dir/knn/binary/{bootstrap,confusion}.csv と trained_by_*/original/predictions.csv、output_dir/stat6/cases.csv、
       output_dir/acquisition/slide_metadata.csv、output_dir/robustness_checks/equal_weight_by_subtype.csv（paper1/v3 だけ）
       output_dir/review_noa_v3_checks/{patient_level.csv, stat6_patient_overlap.csv}（paper1/v3 だけ）
+      output_dir/meanpool/nc/binary/{bootstrap,confusion}.csv、output_dir/review_noa_v3c_checks/{meanpool_sft_side,excluded_patient_included}.csv（paper1/v3 だけ）
 出力: tables/{table S n}_assignment_checks.{csv,md}（番号は figs/__init__.py）
 
 Usage:
@@ -92,10 +95,33 @@ def main_v3(cfg: dict) -> None:
     fp_in = cases[(cases["diagnosis"] != "SFT") & (cases["assigned"] == "SFT")].assign(objective=lambda d: d["case_id"].map(obj))
     assert fp_in["objective"].notna().all()
 
+    # パッチ埋め込みの単純平均（TITAN を使わない集約。最近傍重心法、補正なし）。割合は confusion.csv、AUC は bootstrap.csv（nc.py --aggregator mean）
+    v3c = out_root(cfg) / "review_noa_v3c_checks"
+    mp = out_root(cfg) / "meanpool" / "nc" / "binary"
+    mp_bs = pd.read_csv(mp / "bootstrap.csv")
+    mp_counts = proportion_counts(pd.read_csv(mp / "confusion.csv"), ["train_source", "test_source", "variant"])
+    mp_side = pd.read_csv(v3c / "meanpool_sft_side.csv")
+    inc = pd.read_csv(v3c / "excluded_patient_included.csv")
+
+    def meanpool(direction: str, train: str, test: str) -> dict:
+        (tp, n_sft), (tn, n_men) = (mp_counts[(train, test, COND)][k] for k in ("sensitivity", "specificity"))
+        b = mp_bs[(mp_bs["train_source"] == train) & (mp_bs["test_source"] == test) & (mp_bs["variant"] == COND)].set_index("metric")
+        s = mp_side[(mp_side["aggregator"] == "mean") & (mp_side["direction"] == f"{train} -> {test}") & (mp_side["condition"] == COND)].iloc[0]
+        assert (int(s.tp), int(s.fp)) == (tp, n_men - tn) and int(b.loc["roc_auc", "n"]) == n_sft + n_men, (train, test)
+        return row(direction, "集約の方法", "パッチ埋め込みの単純平均をスライド埋め込みに用いる（最近傍重心法）", n_sft, n_men, tp, tn,
+                   b.loc["balanced_accuracy", "value"], point_or_interval(b.loc["roc_auc"]), f"{int(s.fp)}（{int(s.fp_anaplastic)}）")
+
+    def included(direction: str, train: str, test: str, setting: str) -> dict:
+        r = inc[(inc["direction"] == f"{train} -> {test}") & (inc["cohort"] == "excluded patient included")].iloc[0]
+        tp, fn, fp, tn = int(r.tp), int(r.fn), int(r.fp), int(r.tn)
+        ana = sum(int(x.rsplit(" ", 1)[1]) for x in str(r.fp_subtypes).split("; ") if "Anaplastic" in x)
+        return row(direction, "除外した 1 患者", setting, tp + fn, fp + tn, tp, tn, (tp / (tp + fn) + tn / (fp + tn)) / 2, DASH, f"{fp}（{ana}）")
+
     rec = []
     # ── EBRAINS の平均で院内を判定
     d1 = f"{E} → {P}"
     rec += [dict(r, **{HEAD_MAIN: d1}) for r in knn_rows[ref]]
+    rec.append(meanpool(d1, ref, oth))
     mag = pd.read_csv(root / "magnification.csv")
     for r in mag[(mag["condition"] == COND) & (mag["objective"] != "all")].itertuples():
         g = fp_in[fp_in["objective"] == int(r.objective.rstrip("x"))]
@@ -127,9 +153,11 @@ def main_v3(cfg: dict) -> None:
         return out
 
     rec += patients(d1, ref)
+    rec.append(included(d1, ref, oth, f"{E} の平均を、除外した 1 患者の 3 枚（SFT 2 枚、Atypical meningioma 1 枚）を含めて求める"))
     # ── 院内の平均で EBRAINS を判定
     d2 = f"{P} → {E}"
     rec += [dict(r, **{HEAD_MAIN: d2}) for r in knn_rows[oth]]
+    rec.append(meanpool(d2, oth, ref))
     rev = pd.read_csv(root / "magnification_reverse.csv")
     for r in rev[(rev["condition"] == COND) & (rev["train_objective"] != "all")].itertuples():
         rec.append(row(d2, "撮像の倍率", f"院内の平均を対物 {r.train_objective.rstrip('x')} 倍の標本だけから求める（SFT {r.n_train_sft} 枚、髄膜腫 {r.n_train_men} 枚）",
@@ -137,6 +165,7 @@ def main_v3(cfg: dict) -> None:
                        f"{int(r.fp)}（{int(r.anaplastic_sft_side)}）"))
     rec.append(equal_weight(d2, oth, ref))
     rec += patients(d2, oth)
+    rec.append(included(d2, oth, ref, "除外した 1 患者の 3 枚（SFT 2 枚、Atypical meningioma 1 枚）も判定する"))
 
     table = pd.DataFrame(rec, columns=cols)
     table.to_csv(table_path(cfg, NAME, ".csv"), index=False)
