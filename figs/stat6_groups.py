@@ -34,7 +34,9 @@ def main() -> None:
     s = s[(s["grouping"] == GROUPING) & (s["centroid_site"] == ref) & s["condition"].isin(CONDITIONS_FIG3)]
     s = s.set_index(["group", "condition"])
     conds = [c for c in CONDITIONS_FIG3 if c in s.index.get_level_values("condition")]
-    groups = [(g, ja) for g, ja in GROUPS if g in s.index.get_level_values("group")]
+    groups = [(g, ja) for g, ja in GROUPS if g in s.index.get_level_values("group") and int(s.loc[(g, conds[0]), "n"]) > 0]
+    if not any(g in ("SFT_untested", "SFT_STAT6neg") for g, _ in groups):   # 2026-12-04: 院内の SFT は 1 群（STAT6 核陽性の記載 20、標本の見直し 1、同じ患者の別の標本 1）
+        groups = [(g, "SFT" if g == "SFT_STAT6pos" else ja) for g, ja in groups]
     records = []
     for g, ja in groups:
         n = int(s.loc[(g, conds[0]), "n"])
@@ -54,7 +56,7 @@ def main() -> None:
     lines += ["", f": STAT6 免疫染色の状態別にみた {site_d} スライドの最近傍重心法の結果。"
               f"各セルは SFT に割り当てられた数 / 群の枚数; 距離差 d(髄膜腫重心) − d(SFT 重心) の中央値 [IQR]"
               f"（重心は {ref_d} の SFT・髄膜腫の平均ベクトル。> 0 で SFT 側）。"
-              "群は病理レポート本文の STAT6 の記載から読んだもの（SFT の STAT6 核陽性 / 記載なし、髄膜腫の STAT6 の記載あり / なし。"
+              "髄膜腫の群は病理レポート本文の STAT6 の記載の有無（SFT は 1 群。内訳は Supplementary Methods）。"
               "記載が無いことは未施行と同じではない。記載ありの髄膜腫はいずれも核陰性）。"
               "条件は補正なし、色正規化（Macenko）、GAN、ComBat、平行移動（いずれも院内 → EBRAINS の向き）。 {#tbl:stat6_groups}"]
     path = table_path(cfg, NAME, ".md")

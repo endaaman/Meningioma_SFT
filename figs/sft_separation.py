@@ -42,7 +42,9 @@ MARK_ROLE = "sft_side_meningioma"
 # b の印の記号を置く向き（群の中心から dx, dy）。misassigned_cases の図の行（role, order）ごと
 LABEL_OFFSET = {(MARK_ROLE, 1): (-0.62, 0.0), (MARK_ROLE, 2): (-0.62, 1.4), (MARK_ROLE, 3): (0.3, 2.3)}
 # b の群の表示名（GROUPS の並び。幅が狭いので Meningioma を 1 行に収める）
-LABELS_B = ["SFT\nSTAT6+", "SFT\nSTAT6 not\nrecorded", "Meningioma\nSTAT6\nrecorded", "Meningioma\nSTAT6 not\nrecorded"]
+# 2026-12-04: 院内の SFT は 1 群（22 枚）。STAT6 の記載が無かった 1 枚は、同じ患者の前年の標本が核陽性（data/patho2/stat6_review.csv の same patient）
+LABELS_B = {"SFT_STAT6pos": "SFT", "SFT_untested": "SFT\nSTAT6 not\nrecorded",
+            "Men_STAT6tested": "Meningioma\nSTAT6\nrecorded", "Men_untested": "Meningioma\nSTAT6 not\nrecorded"}
 # c の群（表示名）
 GROUPS_C = ["SFT", "Anaplastic\nmeningioma", "Other\nmeningiomas"]
 
@@ -160,8 +162,9 @@ def build(cfg: dict) -> plt.Figure:
     ax_b = fig.add_subplot(right[0, 0])
     groups = [(g, lab) for g, lab in GROUPS if (inhouse["group_text"] == g).any()]
     data_b = [inhouse[inhouse["group_text"] == g]["margin"].to_numpy() for g, _ in groups]
-    assert [len(d) for d in data_b] == [21, 1, 48, 507], [len(d) for d in data_b]   # 2026-12-04: SFT STAT6+ 20 → 21（標本の見直しで核陽性を確かめた 1 例。data/patho2/stat6_review.csv）
-    _boxes(ax_b, data_b, [lab for _, lab in groups], [SFT_COLOR, SFT_COLOR, MEN_COLOR, MEN_COLOR])
+    assert [g for g, _ in groups] == ["SFT_STAT6pos", "Men_STAT6tested", "Men_untested"] and [len(d) for d in data_b] == [22, 48, 507], \
+        [(g, len(d)) for (g, _), d in zip(groups, data_b)]   # 2026-12-04: 院内の SFT は 1 群 22 枚（20 報告書 ＋ 1 標本の見直し ＋ 1 同じ患者の別の標本）
+    _boxes(ax_b, data_b, [lab for _, lab in groups], [SFT_COLOR if g.startswith("SFT") else MEN_COLOR for g, _ in groups])
     marked = _mark(ax_b, cfg, inhouse, [g for g, _ in groups])
     ax_b.set_ylabel("d(meningioma) − d(SFT)   (> 0: SFT side)", fontsize=FONT - 1)
     ax_b.set_title(f"{SITE_DISPLAY.get(site, site)} slides\n({SITE_DISPLAY.get(ref, ref)} centroids)", fontsize=FONT)   # 院内も 1 点 = 1 枚（同じ患者の複数の標本を含む。2026-12-04 までは "cases"）
@@ -177,7 +180,7 @@ def build(cfg: dict) -> plt.Figure:
 
     # 凡例（a の記号と色、b の印）
     ax_l = fig.add_subplot(gs[1, :]); ax_l.axis("off")
-    ax_b.set_xticklabels([f"{lab}\n(n = {len(d)})" for lab, d in zip(LABELS_B, data_b)], fontsize=FONT - 2.5)
+    ax_b.set_xticklabels([f"{LABELS_B[g]}\n(n = {len(d)})" for (g, _), d in zip(groups, data_b)], fontsize=FONT - 2.5)
     men = status[status["group_text"] == "Men_STAT6tested"]
     n_sub = men["subtype"].value_counts()
     n_other = int(len(men) - sum(n_sub.get(s, 0) for s in SUBTYPES))

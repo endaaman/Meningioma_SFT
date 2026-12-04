@@ -11,7 +11,7 @@ STAT6 の情報源（config の stat6.source、NFS 上の読み取り専用 CSV�
     標本の見直しによる上書き（config の stat6.review_csv、既定 data/patho2/stat6_review.csv: case_id, stat6_nuclear, source, note）:
     報告書に STAT6 の結果の記載が無いが、診断時に染めた標本が残っていて、著者が見直して判定した症例。報告書から読んだ値
     （情報源の列と本文の読み）は残し、群（group / group_text）と stat6_nuclear_text だけを見直しの値にする。出どころは
-    stat6_source（report = 報告書の記載 / slide review = 標本の見直し）。報告書を読み直したのではないので、情報源（NFS）は書き換えない。
+    stat6_source（report = 報告書の記載 / slide review = 標本の見直し / same patient = その標本に STAT6 の標本は無いが、同じ患者の別の標本が核陽性）。報告書を読み直したのではないので、情報源（NFS）は書き換えない。
 
 群（group = CSV 列の値から / group_text = レポート文の読みから。集計は両方を出す）:
     SFT_STAT6pos / SFT_STAT6neg / SFT_untested / Men_STAT6tested（STAT6 の記載が何かしらある髄膜腫）/ Men_untested

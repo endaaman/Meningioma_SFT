@@ -27,7 +27,7 @@ Z95 = 1.959963984540054
 DASH = "—"
 # populations.csv の population → 表の行の名前（例数は CSV から入れる）
 # 2026-12-04: 院内は 1 行 = 1 枚の標本（同じ患者の再発の標本を含む）なので、「例」ではなく枚数と患者数で書く（患者数は populations.csv に列があるときだけ）
-POPS = [("stained", "院内、STAT6 の記載がある標本: SFT（STAT6 核陽性）{p} 枚{pp} 対 髄膜腫（STAT6 記載あり、核陰性）{n} 枚{np}"),
+POPS = [("stained", "院内、STAT6 の結果がある標本: SFT {p} 枚{pp} 対 髄膜腫（STAT6 記載あり、核陰性）{n} 枚{np}"),
         ("all", "院内、全標本: SFT {p} 枚{pp} 対 髄膜腫 {n} 枚{np}")]
 REVERSE = "In-house → EBRAINS"   # ppv_npv_confusion.csv の direction（院内の平均で EBRAINS を判定）
 REVERSE_JA = "逆向き（院内の平均で EBRAINS を判定）: SFT {p} 枚 対 髄膜腫 {n} 枚"
