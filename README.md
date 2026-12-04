@@ -97,7 +97,7 @@ figs/                # 論文の図表を out/ の解析結果から組み立て
   excluded_patient_histology.py  # 本文の図（paper1/v2・v3）: 除外した EBRAINS の 1 患者の 3 枚の UMAP 上の位置と HE（out/excluded_patient/ を読んで組むだけ。パッチの差し替えは PICK）
   subtype_dendrograms.py  # 本文の図（paper1/v3 だけ）: サブタイプの構造。UMAP 3 枚（a–c）と樹形図 3 段（d–f）を補正なし / 平行移動 / ComBat で（見出しの数は髄膜腫の 12 群の数え方）。5 条件の UMAP と指標は umap_harmonization
   subtype_alignment.py # 本文の図（paper1/v2 だけ。v3 では subtype_dendrograms に置き換えた）: サブタイプの構造。UMAP と樹形図を補正なし / 平行移動の 2 条件で（4 条件の樹形図は subtype_structure、5 条件の UMAP は umap_harmonization）
-  alt_slides.py        # Supplementary の表（paper1/v2・v3）: 同じ症例の別の HE 標本での距離の差と割り当て（out/alt_slides/slides.csv、5 症例 19 枚。症例番号は出さない）
+  alt_slides.py        # Supplementary の表（paper1/v2・v3）: 同じ症例の別の HE 標本での距離の差と割り当て（out/alt_slides/slides.csv の 5 症例 19 枚のうち、解析に用いる標本を対応表 slide_override.table で指定している症例を除いた 3 症例 13 枚。症例番号は出さない）
   subtype_structure_checks.py  # Supplementary の表（paper1/v2・v3）: サブタイプの構造の確認（out/review_noa_checks/ を並べるだけ）
   stat6_positions.py / excluded_patient.py / classification.py  # paper1/v2 では 2026-12-04 に登録を外した（上の 3 つの図に置き換えた。スクリプトは残す）
   cohort_grades.py     # Table 1（paper1/v2・v3）: cohort の表に、記録にある grade の内訳を足したもの（out/robustness_checks/grade_counts.csv）
