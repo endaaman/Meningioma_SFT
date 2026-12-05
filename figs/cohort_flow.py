@@ -114,15 +114,18 @@ def main() -> None:
     sft_text = ("STAT6 nuclear positive" if V4_LAYOUT else
                 f"STAT6 nuclear positive\n{_n(pos.n_slides)} slides\n{n_rep}: pathology report\n{n_rev}: review of the slide\nstained at diagnosis\n"
                 f"{n_same}: same patient's earlier\nspecimens positive")
+    # paper1/v4（2026-12-05、ken「stat6が施行されて陰性が確認された、でいいじゃん」）: 「記載あり / なし」ではなく、施行して核陰性 / 施行していない
+    rec_head, nrec_head = (("STAT6\nperformed\nat diagnosis\nnuclear negative", "STAT6 not\nperformed") if V4_LAYOUT else
+                           ("STAT6 recorded\nnuclear negative", "STAT6 not\nrecorded"))
     boxes = [
         (xs, ws, sft_text, SFT_FILL, b_sft, xs),
-        (xm - 0.08, 0.15, f"STAT6 recorded\nnuclear negative\n{_n(rec.n_slides)} slides\n({_n(rec.n_patients)} patients)", MEN_FILL, b_men, xm - 0.08),
-        (xm + 0.08, 0.15, f"STAT6 not\nrecorded\n{_n(nrec.n_slides)} slides\n({_n(nrec.n_patients)} patients)", MEN_FILL, b_men, xm + 0.08),
+        (xm - 0.08, 0.15, f"{rec_head}\n{_n(rec.n_slides)} slides\n({_n(rec.n_patients)} patients)", MEN_FILL, b_men, xm - 0.08),
+        (xm + 0.08, 0.15, f"{nrec_head}\n{_n(nrec.n_slides)} slides\n({_n(nrec.n_patients)} patients)", MEN_FILL, b_men, xm + 0.08),
     ]
     low = []
     for x, w, text, fill, b_parent, xa in boxes:
         h = (text.count("\n") + 1) * LH + 0.028
-        t5, b5 = _box(ax, x, top5 - h / 2, w, text, fill=fill, n_bold=2 if text.startswith("STAT6 not") else 1)
+        t5, b5 = _box(ax, x, top5 - h / 2, w, text, fill=fill, n_bold=3 if text.startswith("STAT6\nperformed") else 2 if text.startswith("STAT6 not") else 1)
         _arrow(ax, (xa, b_parent), (xa, t5))
         low.append(b5)
     ax.text(xm, min(low[1:]) - 0.02, f"{both} patients have slides in both groups", ha="center", va="center", fontsize=FONT - 1.5, color="#444444")

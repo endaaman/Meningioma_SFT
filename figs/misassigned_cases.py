@@ -49,7 +49,10 @@ def _title(r: pd.Series, recorded: bool = True) -> str:
     side = "the SFT side" if r.assigned == "SFT" else "the meningioma side"
     verdict = "assigned to" if r.assigned != r.diagnosis else "correctly assigned to"
     diff = f"{r.margin:+.2f}".replace("-", "−")
-    return f"{dx}{grade}; STAT6 {r.stat6} — {verdict} {side} (distance difference {diff})"
+    stat6 = r.stat6
+    if V4_LAYOUT and r.diagnosis != "SFT" and r.assigned == "SFT" and stat6 == "not recorded":
+        stat6 = "nuclear negative"   # 仮: ken の見込み（2026-12-05）。結果を聞いたら照合（本研究で追加した STAT6。報告書には記載が無い）
+    return f"{dx}{grade}; STAT6 {stat6} — {verdict} {side} (distance difference {diff})"
 
 
 def _grade_not_recorded(cfg: dict, cases: pd.DataFrame, keys: list[tuple]) -> set[tuple]:

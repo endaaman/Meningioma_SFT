@@ -24,7 +24,7 @@ from matplotlib import pyplot as plt
 from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 
-from figs import MAIN, SUPP, label
+from figs import MAIN, SUPP, V4_LAYOUT, label
 from figs.common import FONT, SITE_DISPLAY, config, out_root, panel, save, src_markers
 from figs.misassigned_cases import rows as misassigned_rows
 from figs.pathology_checks import BG_COLOR, GROUPS, OTHER_COLOR, SUBTYPES
@@ -45,6 +45,12 @@ LABEL_OFFSET = {(MARK_ROLE, 1): (-0.62, 0.0), (MARK_ROLE, 2): (-0.62, 1.4), (MAR
 # 2026-12-04: 院内の SFT は 1 群（22 枚）。STAT6 の記載が無かった 1 枚は、同じ患者の前年の標本が核陽性（data/patho2/stat6_review.csv の same patient）
 LABELS_B = {"SFT_STAT6pos": "SFT", "SFT_untested": "SFT\nSTAT6 not\nrecorded",
             "Men_STAT6tested": "Meningioma\nSTAT6\nrecorded", "Men_untested": "Meningioma\nSTAT6 not\nrecorded"}
+# paper1/v4（2026-12-05、ken「stat6が施行されて陰性が確認された、でいいじゃん」）: 「記載あり / なし」は内部の区分の言い方なので、
+# 施行して核陰性 / 施行していない、と書く（v3 以前の図は変えない）
+MEN_TESTED_TITLE = "Meningioma with STAT6 recorded"
+if V4_LAYOUT:
+    LABELS_B = {**LABELS_B, "Men_STAT6tested": "Meningioma\nSTAT6\nnegative", "Men_untested": "Meningioma\nSTAT6 not\nperformed"}
+    MEN_TESTED_TITLE = "STAT6-negative meningioma"
 # c の群（表示名）
 GROUPS_C = ["SFT", "Anaplastic\nmeningioma", "Other\nmeningiomas"]
 
@@ -205,7 +211,7 @@ def build(cfg: dict) -> plt.Figure:
                  label=f"{shorten(s, cfg)} ({int(n_sub.get(s, 0))})") for s in SUBTYPES]
     h1 += [Line2D([0], [0], marker=mkr, mfc=OTHER_COLOR, mec="black", mew=0.4, ls="none", markersize=5, label=f"Other ({n_other})")]
     leg1 = ax_l.legend(handles=h1, loc="upper left", bbox_to_anchor=(0.0, 1.0), ncol=3, frameon=False,
-                       title=f"Meningioma with STAT6 recorded ({SITE_DISPLAY.get(site, site)}, n = {len(men)}), by subtype",
+                       title=f"{MEN_TESTED_TITLE} ({SITE_DISPLAY.get(site, site)}, n = {len(men)}), by subtype",
                        title_fontsize=FONT - 1, handlelength=1.0, columnspacing=1.0, handletextpad=0.4, borderaxespad=0, fontsize=FONT - 1)
     leg1._legend_box.align = "left"
     ax_l.add_artist(leg1)
