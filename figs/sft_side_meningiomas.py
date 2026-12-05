@@ -17,7 +17,7 @@ import math
 
 import pandas as pd
 
-from figs import VERSION, label
+from figs import V3_LAYOUT, label
 from figs.common import SITE_DISPLAY, config, out_root, table_path
 
 NAME = "sft_side_meningiomas"
@@ -71,7 +71,7 @@ def main() -> None:
             if (oth, dx, key) in g_idx.index or (ref, dx, key) in g_idx.index:
                 rec.append({"群": f"  {name}", c_in: cell(g_idx, (oth, dx, key)), c_eb: cell(g_idx, (ref, dx, key)), cols[3]: DASH, cols[4]: DASH})
     table = pd.DataFrame(rec, columns=cols)
-    if VERSION == "paper1/v3":
+    if V3_LAYOUT:
         # Supplementary の表の整理（2026-12-04）: 等しい重みの 2 列（合計は assignment_checks の表、内訳は Supplementary Results の文）と、
         # すべて SFT 側だった SFT の grade 別の行（Table 1 と Table 2 から読める）を落とす。
         cols = cols[:3]
@@ -82,7 +82,7 @@ def main() -> None:
     lines = ["| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
     for _, r in table.iterrows():
         item = f"&emsp;{r['群'].strip()}" if r["群"].startswith("  ") else r["群"]
-        if VERSION == "paper1/v3":   # 模擬査読（v3）: 行名が折り返して行がずれて見えたので、サブタイプの行名の " meningioma" を省く（md だけ。csv はそのまま）
+        if V3_LAYOUT:   # 模擬査読（v3）: 行名が折り返して行がずれて見えたので、サブタイプの行名の " meningioma" を省く（md だけ。csv はそのまま）
             item = item.replace(" meningioma", "")
         lines.append(f"| {item} | " + " | ".join(str(r[c]) for c in cols[1:]) + " |")
     path = table_path(cfg, NAME, ".md")

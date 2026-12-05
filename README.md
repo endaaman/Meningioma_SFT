@@ -65,7 +65,7 @@ meanpool.py          # 平均プーリングのスライド埋め込み（TITAN 
 paper_color.py       # スライドごとの組織の平均色（CIELAB と Ruifrok–Johnston の H/E、32 パッチ）。Fig 2c の元（{paper.dir}/{version}/color/slide_color.csv。置き場は config の paper.dir）
 stain_response.py    # 埋め込みの施設間シフト方向 u への射影 s と、スライドの H/E 染色バランス（log H/E）の対応。施設内相関・施設差の色による説明割合・応答曲線・補正（GAN/Macenko）による Δs と色変化の対応（out/stain_response/）
 figs/                # 論文の図表を out/ の解析結果から組み立てる（重い計算はしない）
-  __init__.py        # 図表番号の唯一の定義。置き場 × 版ごとの登録表 REGISTRY（キー "{paper.dir}/{paper.version}": paper1/v3 = 1 本目（髄膜腫と SFT、既定。2026-12-04 に補正の記述と図表を絞った版: Table 1・2 ＋ Fig 1〜3（Fig 3 は樹形図 3 段）、Supplementary は Table S1〜S8・Fig S1〜S4）、paper1/v2 = その前の版（Neuro-Oncology Advances 向けの初版、比較のため残す。2026-12-04 に Neuro-Oncology Advances 向けに図表 6 点: Table 1・2 ＋ Fig 1〜4、Supplementary は Table S1〜S8・Fig S1〜S4）、paper1/v1 = 1 本目の初版（比較のため残す）、paper0/v3・paper0/v4 = 2026-12-03 までの版（凍結））
+  __init__.py        # 図表番号の唯一の定義。置き場 × 版ごとの登録表 REGISTRY（キー "{paper.dir}/{paper.version}": paper1/v4 = 1 本目（髄膜腫と SFT、既定。2026-12-05 に本文と Supplementary を縮めた版: Table 2 は補正なしの 2 行、Supplementary の表は 2 つ = assignment_checks と subtype_correspondence、図は 5 つで流れ図が S1。版の分岐は figs.V3_LAYOUT / V4_LAYOUT）、paper1/v3 = 圧縮の前の版（2026-12-04 に補正の記述と図表を絞った版: Table 1・2 ＋ Fig 1〜3（Fig 3 は樹形図 3 段）、Supplementary は Table S1〜S8・Fig S1〜S4）、paper1/v2 = その前の版（Neuro-Oncology Advances 向けの初版、比較のため残す。2026-12-04 に Neuro-Oncology Advances 向けに図表 6 点: Table 1・2 ＋ Fig 1〜4、Supplementary は Table S1〜S8・Fig S1〜S4）、paper1/v1 = 1 本目の初版（比較のため残す）、paper0/v3・paper0/v4 = 2026-12-03 までの版（凍結））
   # --- paper0/v4（paper0/v4/figures.md 先頭の仕様。出力は paper0/v4/{fig,tables}/。2 本目の出発点）---
   cohort_tumours.py  # Table 1: 腫瘍 × 施設の枚数と患者数（out/cohort_table/table1_counts.csv）
   meningioma_subtype_counts.py  # Table S1: 髄膜腫のサブタイプ別の枚数と患者数
@@ -103,6 +103,7 @@ figs/                # 論文の図表を out/ の解析結果から組み立て
   subtype_structure_checks.py  # Supplementary の表（paper1/v2・v3）: サブタイプの構造の確認（out/review_noa_checks/ を並べるだけ）
   stat6_recorded.py    # Supplementary の表（paper1/v3 だけ。2026-12-04 の表の整理）: STAT6 の記載で分けた院内の標本。群ごとの値 ＋ 2 群を見分ける AUC（stat6_separation と stat6_groups をまとめたもの。補正なし）
   subtype_correspondence.py  # Supplementary の表（paper1/v3 だけ）: 施設をまたいだサブタイプの対応。樹形図の感度分析 ＋ 最も近い群の数と偶然の水準（dendrogram_sensitivity と subtype_structure_checks の中段をまとめたもの）
+                       # paper1/v4 の Supplementary の表は 2 つ（assignment_checks = 本文が引く 17 行で、Table 2 から移した補正ありの 4 条件を含む。subtype_correspondence = 全群の 3 行 × 5 条件）。stat6_recorded と sft_side_meningiomas は v4 では登録を外した（v3 用に残す）
                        # paper1/v3 の Supplementary の表は 4 つ（assignment_checks = 割り当ての確認に k 近傍法を入れたもの、stat6_recorded、sft_side_meningiomas、subtype_correspondence）。
                        # knn_performance / stat6_separation / stat6_groups / alt_slides / dendrogram_sensitivity / subtype_structure_checks は v3 では登録を外した（v2 用に残す）
   stat6_positions.py / excluded_patient.py / classification.py  # paper1/v2 では 2026-12-04 に登録を外した（上の 3 つの図に置き換えた。スクリプトは残す）

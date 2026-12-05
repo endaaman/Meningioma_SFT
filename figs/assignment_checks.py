@@ -9,6 +9,8 @@ robustness_checks.py の出力を並べるだけ（ここでは計算しない�
     5. 患者を単位にした確認（paper1/v3 から。review_noa_v3_checks.py の出力があるとき）: その患者の標本がすべて正しい側の患者の数、
        各患者の最初の標本 1 枚に絞った評価、STAT6 の 2 群の両方に標本がある患者を除いた・各患者 1 枚に絞った AUC
 
+paper1/v4（2026-12-05）: 本文の Table 2 を補正なしの 2 行に絞ったので、補正を掛けた 4 条件（Macenko 法・GAN・ComBat・平行移動）× 2 方向の
+    最近傍重心法の行を、各方向の先頭に足す（V4_LAYOUT。v3 の出力は変えない）。
 paper1/v3（2026-12-04、Supplementary の表を 4 つに整理）: この表が「割り当ての確認」の 1 枚になる（main_v3）。
     k 近傍法（補正なしの 2 方向 × k = 1・5・15。knn.py の出力）を足し、Table 2 の補正なしの行と同じ値の行（全標本、全スライドの平均）を落とし、
     STAT6 の 2 群の AUC の行は figs/stat6_recorded.py の表へ移し、列に「SFT 側の髄膜腫（うち Anaplastic）」を足す。ほかの版の出力は変えない。
@@ -31,8 +33,8 @@ import math
 
 import pandas as pd
 
-from figs import VERSION, label
-from figs.common import SITE_DISPLAY, config, out_root, table_path
+from figs import V3_LAYOUT, V4_LAYOUT, label
+from figs.common import CONDITION_LABELS_JA, CONDITIONS_FIG3, SITE_DISPLAY, config, out_root, table_path
 
 NAME = "assignment_checks"
 Z95 = 1.959963984540054
@@ -117,9 +119,30 @@ def main_v3(cfg: dict) -> None:
         ana = sum(int(x.rsplit(" ", 1)[1]) for x in str(r.fp_subtypes).split("; ") if "Anaplastic" in x)
         return row(direction, "除外した 1 患者", setting, tp + fn, fp + tn, tp, tn, (tp / (tp + fn) + tn / (fp + tn)) / 2, DASH, f"{fp}（{ana}）")
 
+    # paper1/v4（2026-12-05）: 本文の Table 2 を補正なしの 2 行にしたので、補正を掛けた 4 条件の行をここに置く（最近傍重心法。
+    # 割合は nc の confusion.csv、AUC は bootstrap.csv、SFT 側の髄膜腫は predictions.csv から数える）
+    nc = out_root(cfg) / "nc" / "binary"
+    nc_bs = pd.read_csv(nc / "bootstrap.csv")
+    nc_counts = proportion_counts(pd.read_csv(nc / "confusion.csv"), ["train_source", "test_source", "variant"])
+
+    def corrected(direction: str, train: str, test: str) -> list[dict]:
+        if not V4_LAYOUT:
+            return []
+        out = []
+        for v in [c for c in CONDITIONS_FIG3 if c != COND]:
+            (tp, n_sft), (tn, n_men) = (nc_counts[(train, test, v)][k] for k in ("sensitivity", "specificity"))
+            b = nc_bs[(nc_bs["train_source"] == train) & (nc_bs["test_source"] == test) & (nc_bs["variant"] == v)].set_index("metric")
+            pr = pd.read_csv(nc / f"trained_by_{train}" / v / "predictions.csv", dtype={"case_id": str})
+            fp = pr[(pr["true"] == 0) & (pr["pred"] == 1)]
+            assert len(fp) == n_men - tn and int((pr["true"] == 1).sum()) == n_sft, (train, test, v)
+            out.append(row(direction, "施設差の補正（最近傍重心法）", CONDITION_LABELS_JA[v], n_sft, n_men, tp, tn, b.loc["balanced_accuracy", "value"],
+                           point_or_interval(b.loc["roc_auc"]), f"{len(fp)}（{is_ana(test, fp['case_id'])}）"))
+        return out
+
     rec = []
     # ── EBRAINS の平均で院内を判定
     d1 = f"{E} → {P}"
+    rec += corrected(d1, ref, oth)
     rec += [dict(r, **{HEAD_MAIN: d1}) for r in knn_rows[ref]]
     rec.append(meanpool(d1, ref, oth))
     mag = pd.read_csv(root / "magnification.csv")
@@ -156,6 +179,7 @@ def main_v3(cfg: dict) -> None:
     rec.append(included(d1, ref, oth, f"{E} の平均を、除外した 1 患者の 3 枚（SFT 2 枚、Atypical meningioma 1 枚）を含めて求める"))
     # ── 院内の平均で EBRAINS を判定
     d2 = f"{P} → {E}"
+    rec += corrected(d2, oth, ref)
     rec += [dict(r, **{HEAD_MAIN: d2}) for r in knn_rows[oth]]
     rec.append(meanpool(d2, oth, ref))
     rev = pd.read_csv(root / "magnification_reverse.csv")
@@ -168,6 +192,23 @@ def main_v3(cfg: dict) -> None:
     rec.append(included(d2, oth, ref, "除外した 1 患者の 3 枚（SFT 2 枚、Atypical meningioma 1 枚）も判定する"))
 
     table = pd.DataFrame(rec, columns=cols)
+    if V4_LAYOUT:
+        # paper1/v4（2026-12-05、ken「サプリのtableも多すぎる」）: 本文が引く行と列だけにする。
+        #   行: 施設差の補正 4 条件、k 近傍法（k = 5）、パッチ埋め込みの単純平均、撮像の倍率（院内を判定する向きだけ）、各患者の最初の標本 1 枚、
+        #       除外した 1 患者（その 3 枚を判定に加える向きだけ）。
+        #   外した行: k = 1・15、髄膜腫の平均をサブタイプで等しい重みにした場合、患者の数（本文に数がある）、院内の平均を倍率別に作った場合、
+        #       除外した 1 患者を EBRAINS の平均に含めた場合。列は ROC AUC と SFT / 髄膜腫（分母は感度・特異度の分母で読める）を外した。
+        keep = ((table["確認"] == "施設差の補正（最近傍重心法）") | ((table["確認"] == "k 近傍法") & (table["設定"] == "k = 5"))
+                | (table["確認"] == "集約の方法") | ((table["確認"] == "撮像の倍率") & (table[HEAD_MAIN] == d1))
+                | ((table["確認"] == "患者を単位にした確認") & table["設定"].str.startswith("各患者の最初の標本 1 枚"))
+                | ((table["確認"] == "除外した 1 患者") & (table[HEAD_MAIN] == d2)))
+        cols = [HEAD_MAIN, "確認", "設定", "感度", "特異度", "Balanced accuracy", last]
+        table = table.loc[keep, cols].reset_index(drop=True)
+        table["確認"] = table["確認"].replace({"施設差の補正（最近傍重心法）": "施設差の補正", "集約の方法": "パッチ埋め込みの単純平均", "患者を単位にした確認": "各患者の最初の標本 1 枚"})
+        table["設定"] = table["設定"].replace({"パッチ埋め込みの単純平均をスライド埋め込みに用いる（最近傍重心法）": "TITAN の代わりにスライド埋め込みに用いる",
+                                              "各患者の最初の標本 1 枚（基準側の平均も各患者 1 枚）": "基準側の平均も各患者 1 枚",
+                                              "除外した 1 患者の 3 枚（SFT 2 枚、Atypical meningioma 1 枚）も判定する": "3 枚（SFT 2 枚、Atypical meningioma 1 枚）も判定する"})
+        assert len(table) == 17, len(table)
     table.to_csv(table_path(cfg, NAME, ".csv"), index=False)
     lines = ["| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
     prev = [None, None]
@@ -189,7 +230,7 @@ def main_v3(cfg: dict) -> None:
 def main() -> None:
     print(f"[{label(NAME)}] {NAME}")
     cfg = config()
-    if VERSION == "paper1/v3":
+    if V3_LAYOUT:
         return main_v3(cfg)
     root = out_root(cfg) / "robustness_checks"
     ref = cfg["reference"]
@@ -210,7 +251,7 @@ def main() -> None:
     rev = pd.read_csv(root / "magnification_reverse.csv")
     for r in rev[rev["condition"] == COND].itertuples():
         name = "院内の全標本の平均" if r.train_objective == "all" else f"対物 {r.train_objective.rstrip('x')} 倍の標本だけの平均（SFT {r.n_train_sft} 枚、髄膜腫 {r.n_train_men} 枚）"
-        binary(f"基準の平均を倍率別に作った場合（院内の平均で {E} を判定）" if VERSION == "paper1/v3" else f"倍率での層別（院内の平均で {E} を判定）", name, r)
+        binary(f"基準の平均を倍率別に作った場合（院内の平均で {E} を判定）" if V3_LAYOUT else f"倍率での層別（院内の平均で {E} を判定）", name, r)
     ew = pd.read_csv(root / "equal_weight.csv")
     for r in ew[ew["condition"] == COND].itertuples():
         d = f"{E} の平均で院内を判定" if r.train == ref else f"院内の平均で {E} を判定"
@@ -222,7 +263,7 @@ def main() -> None:
                     "設定": f"{STRATA_JA[r.stratified_by]}（{int(r.n_strata_used)} 層、記載あり {int(r.n_recorded_used)} 枚）",
                     "SFT / 髄膜腫": DASH, "感度": DASH, "特異度": DASH, "Balanced accuracy": DASH, "AUC [95% 区間]": auc(r.auc, r.auc_lo, r.auc_hi)})
     v3 = out_root(cfg) / "review_noa_v3_checks"
-    if VERSION == "paper1/v3" and (v3 / "patient_level.csv").exists():
+    if V3_LAYOUT and (v3 / "patient_level.csv").exists():
         # 模擬査読（v3、2026-12-04）: 患者を単位にした確認（review_noa_v3_checks.py。補正なし）
         pl = pd.read_csv(v3 / "patient_level.csv")
         ja = {"patient (all specimens of the patient correct)": "患者の数（その患者の標本がすべて正しい側）",

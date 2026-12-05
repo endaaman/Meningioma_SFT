@@ -6,6 +6,7 @@
     行 9:    26 の群（13 群 × 2 施設）のうち、最も近い群が同じサブタイプの別の施設であった数。括弧内は、各コホートの中でスライドの
              サブタイプのラベルを並べ替えたときの平均（偶然の水準）
     列: 5 条件（補正なし、Macenko 法、GAN、ComBat、平行移動）
+paper1/v4（2026-12-05）: 全群の 3 行（隣り合った数、最初に互いと併合された数、最も近い群の数）× 5 条件だけ（V4_LAYOUT。v3 の出力は変えない）。
 外したもの（subtype_structure_checks にあった）: コホートの中のサブタイプ間の距離の相関（Mantel）と、患者を半分に分けた確認
 （本文と Supplementary Results の文にある）。
 
@@ -19,7 +20,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from figs import label
+from figs import V4_LAYOUT, label
 from figs.common import CONDITION_LABELS_JA, CONDITIONS_FIG3, config, out_root, table_path
 from figs.dendrogram_sensitivity import SETS_JA
 
@@ -46,6 +47,17 @@ def main() -> None:
                 "群の集合": "両コホートにある全群と SFT（13 群 × 2 施設）", "髄膜腫の群の数": "—",
                 **{CONDITION_LABELS_JA[c]: f"{int(B.loc[c, 'observed'])}（{B.loc[c, 'null_mean']:.1f}）" for c in conds}})
     table = pd.DataFrame(rec, columns=cols)
+    if V4_LAYOUT:
+        # paper1/v4（2026-12-05、ken「サプリのtableも多すぎる」）: 両コホートにある全群の 3 行（隣り合った数、最初に互いと併合された数、
+        # 最も近い群が同じサブタイプの別の施設であった数）× 5 条件だけにする。群を除いて作り直した樹形図の行と、並べ替えでの平均は外す。
+        table = table[table["群の集合"].str.startswith("両コホートにある全群")].copy()
+        table["数え方"] = ["樹形図で 2 施設が隣り合った数（髄膜腫の 12 群中）", "樹形図で 2 施設が最初に互いと併合された数（髄膜腫の 12 群中）",
+                         f"最も近い群が同じサブタイプの別の施設であった数（SFT を含む {n_groups} 群中）"]
+        assert list(table["髄膜腫の群の数"]) == [12, 12, "—"], table["髄膜腫の群の数"].tolist()
+        for c in conds:
+            table[CONDITION_LABELS_JA[c]] = table[CONDITION_LABELS_JA[c]].str.replace(r"（.*）$", "", regex=True)
+        cols = ["数え方"] + [CONDITION_LABELS_JA[c] for c in conds]
+        table = table[cols].reset_index(drop=True)
     table.to_csv(table_path(cfg, NAME, ".csv"), index=False)
     lines = ["| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
     prev = None

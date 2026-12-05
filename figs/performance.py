@@ -20,7 +20,7 @@ import math
 
 import pandas as pd
 
-from figs import TABLES, label
+from figs import TABLES, V4_LAYOUT, label
 from figs.common import CONDITION_LABELS_JA, CONDITIONS_FIG3, SITE_DISPLAY, config, order_conditions, out_root, table_path
 
 NAME = "performance"
@@ -35,6 +35,10 @@ PROPORTION_METRICS = ("accuracy", "sensitivity", "specificity")
 # 本文の表として出すとき（NAME が figs.TABLES にある版。paper1/v2 の Table 2、2026-12-04）は列を絞り、混同行列から PPV・NPV を足す。
 # Supplementary の表として出す版（paper0、paper1/v1）は全指標のまま。
 MAIN_COLUMNS = ["Balanced acc.", "感度（SFT）", "特異度", "PPV", "NPV", "ROC AUC"]
+# paper1/v4（2026-12-05、ken「table2はコンパクトにして」）: 本文の表は補正なしの 2 行（2 方向）だけ。列は、向きによる違い（特異度と PPV）が
+# 一目で分かる最小限にする: 感度、特異度、PPV、balanced accuracy。NPV（感度が 1 なのでどちらも 1）と ROC AUC（どちらも 0.999）は本文の文に、
+# 補正を掛けた 4 条件の行は Supplementary Table S1（figs/assignment_checks.py）に置く。
+COMPACT_COLUMNS = {"感度（SFT）": "感度（SFT）", "特異度": "特異度", "PPV": "PPV", "Balanced acc.": "Balanced accuracy"}
 HEAD_MAIN = "基準 → 判定"   # 平均ベクトルを求めたコホート → 割り当てたコホート（学習はしていない）
 Z95 = 1.959963984540054
 
@@ -112,10 +116,11 @@ def main() -> None:
     print(f"[{label(NAME)}] {NAME}")
     cfg = config()
     main_table = NAME in TABLES
+    compact = main_table and V4_LAYOUT
     bs = pd.read_csv(out_root(cfg) / "nc" / "binary" / "bootstrap.csv")
     counts = proportion_counts(pd.read_csv(out_root(cfg) / "nc" / "binary" / "confusion.csv"),
                                ["train_source", "test_source", "variant"])
-    bs = bs[bs["variant"].isin(CONDITIONS_FIG3)]  # 本文の 4 条件 ＋ 色正規化（Macenko）。相似変換は Table S3 だけ
+    bs = bs[bs["variant"].isin(["original"] if compact else CONDITIONS_FIG3)]  # 本文の 4 条件 ＋ 色正規化（Macenko）。相似変換は Table S3 だけ
     src_rank = {s: i for i, s in enumerate(dict.fromkeys(bs["train_source"]))}
     var_rank = {v: i for i, v in enumerate(order_conditions(bs["variant"].unique()))}
     bs = bs.assign(_s=bs["train_source"].map(src_rank), _v=bs["variant"].map(var_rank)).sort_values(
@@ -133,7 +138,10 @@ def main() -> None:
             rec["PPV"], rec["NPV"] = count_cell(*c["ppv"]), count_cell(*c["npv"])
         records.append(rec)
     table = pd.DataFrame(records)
-    if main_table:
+    if compact:
+        table = table[[head] + list(COMPACT_COLUMNS)].rename(columns=COMPACT_COLUMNS)
+        assert len(table) == 2, table
+    elif main_table:
         table = table[[head, "補正"] + MAIN_COLUMNS]
     table.to_csv(table_path(cfg, NAME, ".csv"), index=False, quoting=csv.QUOTE_MINIMAL)
 
@@ -147,6 +155,14 @@ def main() -> None:
         else:
             prev = cells[0]
         lines.append("| " + " | ".join(cells) + " |")
+    if compact:
+        lines += ["", ": 施設をまたぐ SFT と髄膜腫の割り当て（最近傍重心法、補正なし）。感度・特異度・PPV は 該当数/枚数 [Wilson score 95% CI]、"
+                  "balanced accuracy の区間は感度と特異度の Wilson の区間から合成。補正を掛けた条件は Supplementary Table S1。 {#tbl:performance}"]
+        path = table_path(cfg, NAME, ".md")
+        path.write_text("\n".join(lines) + "\n")
+        print("\n".join(lines))
+        print(f"  saved: {table_path(cfg, NAME, '.csv')} / {path.name}")
+        return
     lines += ["", ": 施設間の分類性能（最近傍重心法: 学習施設の SFT・髄膜腫の平均ベクトルのうち近い方に割り当てる。訓練・閾値なし）。"
               + ("感度・特異度・PPV・NPV" if main_table else "accuracy・感度・特異度")
               + "は 該当数/枚数 [Wilson score 95% CI]（スライドを独立とした二項比率の区間）、"

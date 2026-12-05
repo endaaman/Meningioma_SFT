@@ -13,7 +13,7 @@ import csv
 
 import pandas as pd
 
-from figs import VERSION, label
+from figs import V3_LAYOUT, VERSION, label
 from figs.common import CONDITION_LABELS_JA, CONDITIONS_FIG3, SITE_DISPLAY, config, order_conditions, out_root, table_path
 from figs.performance import HEAD_MAIN, METRIC_JA, format_cell, proportion_counts
 
@@ -36,7 +36,7 @@ def main() -> None:
     n_boot = cfg.get("lp_bootstrap", {}).get("n_boot", 2000)
     # paper1/v2（模擬査読 2026-12-04）: 見出しは「基準 → 判定」、balanced accuracy の区間は感度と特異度の Wilson の区間から、
     # 1 点に潰れた bootstrap の区間は点推定だけ（figs/performance.py と同じ書式）。ほかの版の出力は変えない。
-    revised = VERSION in ("paper1/v2", "paper1/v3")
+    revised = VERSION in ("paper1/v2", "paper1/v3", "paper1/v4")
     head = HEAD_MAIN if revised else "学習 → 評価"
     records = []
     for (train_src, test_src, k, variant), g in bs.groupby(["train_source", "test_source", "k", "variant"], sort=False):
@@ -46,7 +46,7 @@ def main() -> None:
             rec[METRIC_JA[r["metric"]]] = format_cell(r, counts[(train_src, test_src, variant, k)], revised=revised)
         records.append(rec)
     table = pd.DataFrame(records)
-    if VERSION == "paper1/v3":
+    if V3_LAYOUT:
         # 模擬査読（v3、2026-12-04）: 本文で使わない F1 macro と PR AUC を外し、SFT 側に割り当てられた髄膜腫の数と、そのうちの Anaplastic の数を足す
         # （「SFT 側の髄膜腫は Anaplastic に多い」が判定の方法に依るかを見る列。スライドごとの割り当て predictions.csv を数えるだけ）。
         table = table.drop(columns=[c for c in ("F1 macro", "PR AUC") if c in table.columns])

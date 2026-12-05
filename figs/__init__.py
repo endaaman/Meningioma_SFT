@@ -11,7 +11,8 @@
 
 図表の並びは置き場 × 版ごとの登録表（REGISTRY）で持ち、config の paper.dir と paper.version から作るキー "{dir}/{version}" で選ぶ
 （2026-12-03 に原稿の置き場を分け直した。ken 決定）:
-    paper1/v3   1 本目（髄膜腫と SFT）。既定。並びは P1_V3_*（2026-12-04: 補正の記述と図表を絞った。本文は Table 1・2 ＋ Fig 1〜3:
+    paper1/v4   1 本目（髄膜腫と SFT）。既定。本文の図表と Supplementary の図は v3 と同じ並び（P1_V4_*）。Table 2 を補正なしの 2 行にし、Supplementary の表は 2 つに絞った（2026-12-05）
+    paper1/v3   圧縮の前の版（2026-12-05 の 4 回目の模擬査読を受けた版。比較のため残す）。並びは P1_V3_*（2026-12-04: 補正の記述と図表を絞った。本文は Table 1・2 ＋ Fig 1〜3:
                 組織像 / SFT と髄膜腫の分離と STAT6 / 樹形図 3 段（補正なし・平行移動・ComBat））
     paper1/v2   Neuro-Oncology Advances 向けの初版（2026-12-04 の模擬査読を受けた版。比較のため残す）。並びは P1_V2_*（組織像 /
                 SFT と髄膜腫の分離と STAT6 / 除外した 1 患者の UMAP と HE / サブタイプの構造。施設差と補正の解析は外した）
@@ -220,6 +221,30 @@ P1_V3_UNREGISTERED = list(P1_V2_UNREGISTERED) + ["subtype_alignment", "subtype_s
                                                  "knn_performance", "stat6_separation", "alt_slides", "stat6_groups",
                                                  "dendrogram_sensitivity", "subtype_structure_checks"]
 
+# ── paper1/v4（2026-12-05。v3 = 圧縮の前の版はそのまま残す）──────────────────────────────────────────────────────────
+# ken の決定（2026-12-05、4 回目の査読者役の後）: 図の並びは v3 と同じ。変えるのは表:
+#   Table 2 は補正なしの 2 行（基準 → 判定の 2 方向）に絞り、補正あり（Macenko 法・GAN・ComBat・平行移動）の行は Supplementary Table S1 に移す
+#   （figs/performance.py と figs/assignment_checks.py の V4_LAYOUT）。本文は補正とサブタイプの文、限界、確認の段落を縮めた。
+#   v3 で入れた配置（表の整理、Fig S4 の UMAP の絞り込みなど）は V3_LAYOUT で v4 も引き継ぐ。
+P1_V4_MAIN = list(P1_V3_MAIN)
+P1_V4_TABLES = list(P1_V3_TABLES)   # performance = Table 2（v4 では補正なしの 2 行。列は 感度・特異度・PPV・balanced accuracy）
+P1_V4_SUPP = [
+    # 並びは本文で最初に引く順（2026-12-05: 流れ図を方法のコホートの段落で引くので先頭に。v3 では考察の限界で引いていたので S5）
+    "cohort_flow",                    # Fig S1 2 コホートの流れ図
+    "misassigned_cases",              # Fig S2 診断と反対側に割り当てられた院内の標本の組織像
+    "sft_distance",                   # Fig S3 SFT からの距離
+    "excluded_patient_histology",     # Fig S4 除外した EBRAINS の 1 患者の 3 枚
+    "umap_harmonization",             # Fig S5 UMAP と指標（各種補正の比較はこの 1 枚）
+]
+P1_V4_SUPP_TABLES = [
+    # 2026-12-05（ken「サプリのtableも多すぎるよね」）: 4 表 → 2 表。本文が引く行だけ。
+    "assignment_checks",              # Table S1 割り当ての確認: 補正を掛けた 4 条件（Table 2 から移した）、k 近傍法（k = 5）、パッチ埋め込みの単純平均、撮像の倍率、各患者の最初の標本 1 枚、除外した 1 患者を含めた場合
+    "subtype_correspondence",         # Table S2 施設をまたいだサブタイプの対応（隣り合う組、最初に互いと併合された数、最も近い群の数 × 5 条件）
+]
+# v4 で外した表（スクリプトと out/ は残す。v3 では Table S2・S3）: stat6_recorded（主張に使う数字は本文と Fig 2b にある）、
+#   sft_side_meningiomas（Anaplastic とほかの髄膜腫の数は本文と Fig 2c、サブタイプ別の内訳は Supplementary Results の 1 文）
+P1_V4_UNREGISTERED = list(P1_V3_UNREGISTERED) + ["stat6_recorded", "sft_side_meningiomas"]
+
 REGISTRY = {
     "paper0/v3": {"MAIN": V3_MAIN, "TABLES": V3_TABLES, "SUPP": V3_SUPP, "SUPP_TABLES": V3_SUPP_TABLES, "SUPP_DATA": [],
                   "UNREGISTERED": V3_UNREGISTERED},
@@ -231,11 +256,15 @@ REGISTRY = {
                   "UNREGISTERED": P1_V2_UNREGISTERED},
     "paper1/v3": {"MAIN": P1_V3_MAIN, "TABLES": P1_V3_TABLES, "SUPP": P1_V3_SUPP, "SUPP_TABLES": P1_V3_SUPP_TABLES, "SUPP_DATA": [],
                   "UNREGISTERED": P1_V3_UNREGISTERED},
+    "paper1/v4": {"MAIN": P1_V4_MAIN, "TABLES": P1_V4_TABLES, "SUPP": P1_V4_SUPP, "SUPP_TABLES": P1_V4_SUPP_TABLES, "SUPP_DATA": [],
+                  "UNREGISTERED": P1_V4_UNREGISTERED},
 }
 _paper = _load_config().get("paper", {}) or {}
 VERSION = f"{_Path(str(_paper.get('dir', 'paper1'))).name}/{_paper.get('version', 'v1')}"   # 登録表のキー（置き場/版）
 if VERSION not in REGISTRY:
     raise KeyError(f"figs: config の paper.dir / paper.version（{VERSION!r}）の登録表が無い（{sorted(REGISTRY)}）")
+V3_LAYOUT = VERSION in ("paper1/v3", "paper1/v4")   # paper1/v3 で入れた配置（v4 も引き継ぐ）。各スクリプトの版の分岐はこれを見る
+V4_LAYOUT = VERSION == "paper1/v4"                  # paper1/v4 だけの配置（Table 2 を補正なしの 2 行に、補正ありの行は Table S1 へ）
 MAIN, TABLES, SUPP, SUPP_TABLES, SUPP_DATA, UNREGISTERED = (
     REGISTRY[VERSION][k] for k in ("MAIN", "TABLES", "SUPP", "SUPP_TABLES", "SUPP_DATA", "UNREGISTERED"))
 

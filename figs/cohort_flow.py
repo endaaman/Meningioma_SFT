@@ -3,6 +3,7 @@
 箱の数は review_noa_v3c_checks.py の出力を読むだけ（ここでは数えない）。描くのは、件数と中身を確かめられる段だけ:
     EBRAINS   公開の注釈にある髄膜腫と Haemangiopericytoma のスライド → 読めなかった 1 枚と、2 つの診断を持つ 1 患者の 3 枚を除外 → コホート
     院内      期間中に教室で診断され、全スライド画像が保存されていた髄膜腫と SFT の検体のすべて（コホート。2026-12-05 に 4 検体を足して 581 枚）→ STAT6 の記載
+    院内（paper1/v4）  教室がルーチンで行っている脳腫瘍レビューに上がった検体のうち、期間中に髄膜腫または SFT と診断されたもの（ken 2026-12-05）
 院内の列はコホートの箱から始める（2026-12-05）。cohort_flow.csv にある院内の上流の行（検体の一覧の件数 listed / not_selected）は、
 何の集まりかを確かめていない数なので読まない。
 
@@ -18,7 +19,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.patches import FancyBboxPatch
 
-from figs import label
+from figs import V4_LAYOUT, label
 from figs.common import FONT, SITE_DISPLAY, config, out_root, save
 
 NAME = "cohort_flow"
@@ -93,8 +94,10 @@ def main() -> None:
     # ── 院内（コホートの箱から始める）
     xs, ws, xm, wm = 0.5525, 0.225, 0.835, 0.31
     ax.text(0.715, 0.985, f"{SITE_DISPLAY[oth]} cohort", ha="center", va="center", fontsize=FONT + 1, fontweight="bold")
-    _, b1 = _box(ax, 0.715, y1 - LH / 2, 0.55, "All meningioma and SFT specimens diagnosed at the department,\nOct 2017–Dec 2024, with a stored whole-slide image\n"
-                 "(one HE slide per specimen)\n" + sp(oth, "cohort"), bold_first=False)
+    # paper1/v4（2026-12-05、ken）: 院内コホートは、教室がルーチンで行っている脳腫瘍レビューに上がった検体のうち、期間中に髄膜腫または SFT と診断されたもの
+    top = ("Specimens in the routine departmental brain tumour review\ndiagnosed as meningioma or SFT, Oct 2017–Dec 2024\n" if V4_LAYOUT else
+           "All meningioma and SFT specimens diagnosed at the department,\nOct 2017–Dec 2024, with a stored whole-slide image\n")
+    _, b1 = _box(ax, 0.715, y1 - LH / 2, 0.55, top + "(one HE slide per specimen)\n" + sp(oth, "cohort"), bold_first=False)
     b_par = []
     for x, ww, key, name, fill in ((xs, ws, "sft", "SFT", SFT_FILL), (xm, wm, "meningioma", "Meningioma", MEN_FILL)):
         t4, b4 = _box(ax, x, yg, ww, name + "\n" + sp(oth, key).replace(" (", "\n("), fill=fill)

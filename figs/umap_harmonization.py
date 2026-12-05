@@ -27,7 +27,7 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from figs import VERSION, label
+from figs import V3_LAYOUT, label
 from figs.common import (CONDITION_COLORS, CONDITION_LABELS, CONDITION_LABELS_SHORT, FONT, config, out_root, panel,
                          save, src_markers)
 from utils.display import CONDITIONS_FIG3, SITE_LABELS, ordered_subtypes, shorten, subtype_color_map
@@ -41,7 +41,7 @@ NULL_STATE = "original"       # chance level は補正なし条件の帰無平�
 # paper1/v3（2026-12-04、Supplementary の整理）: 補正なし・ComBat・平行移動の UMAP は本文の図（subtype_dendrograms の a–c）にあるので、
 # ここの UMAP は画像に掛ける補正の 2 枚（Macenko 法、GAN）だけにする。隣り合う組は本文・表と同じ髄膜腫の 12 群で数える
 # （robustness_checks の dendrogram_sensitivity.csv の全群の行。method_compare の値は SFT を含む 13 群）。ほかの版の出力は変えない。
-V3 = VERSION == "paper1/v3"
+V3 = V3_LAYOUT
 UMAP_VARIANTS = ["macenko", "gan"] if V3 else list(VARIANTS)
 
 

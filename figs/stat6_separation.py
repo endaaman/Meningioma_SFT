@@ -18,7 +18,7 @@ import math
 
 import pandas as pd
 
-from figs import VERSION, label
+from figs import V3_LAYOUT, label
 from figs.common import CONDITION_LABELS_JA, config, out_root, table_path
 from utils.display import CONDITIONS_FIG3
 
@@ -101,7 +101,7 @@ def main() -> None:
     prev = None
     for _, r in table.iterrows():
         cells = [str(r[c]) for c in cols]
-        if VERSION == "paper1/v3" and cells[0] == prev:   # 模擬査読（v3）: 同じ集団の名前の繰り返しを空欄にする（csv はそのまま）
+        if V3_LAYOUT and cells[0] == prev:   # 模擬査読（v3）: 同じ集団の名前の繰り返しを空欄にする（csv はそのまま）
             cells[0] = ""
         else:
             prev = cells[0]
