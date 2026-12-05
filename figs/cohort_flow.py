@@ -128,7 +128,8 @@ def main() -> None:
         t5, b5 = _box(ax, x, top5 - h / 2, w, text, fill=fill, n_bold=3 if text.startswith("STAT6\nperformed") else 2 if text.startswith("STAT6 not") else 1)
         _arrow(ax, (xa, b_parent), (xa, t5))
         low.append(b5)
-    ax.text(xm, min(low[1:]) - 0.02, f"{both} patients have slides in both groups", ha="center", va="center", fontsize=FONT - 1.5, color="#444444")
+    if not V4_LAYOUT:  # v4 では注を出さない（読者に要らない内訳。ken 2026-12-05）
+        ax.text(xm, min(low[1:]) - 0.02, f"{both} patients have slides in both groups", ha="center", va="center", fontsize=FONT - 1.5, color="#444444")
     # 判定（2 方向）
     _box(ax, 0.5025, 0.30, 0.985, "Nearest-centroid assignment of each slide, with the other cohort as the reference (both directions)", bold_first=False)
     save(fig, cfg, NAME)
