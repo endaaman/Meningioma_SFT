@@ -72,7 +72,8 @@ def _umap(ax: plt.Axes, c: pd.DataFrame, site: str, ref: str, src_mkr: dict, sub
     ax.set_xlabel("UMAP1", fontsize=FONT - 1); ax.set_ylabel("UMAP2", fontsize=FONT - 1)
 
 
-def _boxes(ax: plt.Axes, data: list[np.ndarray], labels: list[str], colors: list[str]) -> None:
+def _boxes(ax: plt.Axes, data: list[np.ndarray], labels: list[str], colors: list[str], hide: list[np.ndarray | None] | None = None) -> None:
+    """hide: 群ごとの真偽の配列。真の点は散らした点として描かない（別に白抜きの丸で示す標本を 2 回描かないため。箱と n には数える）。"""
     rng = np.random.default_rng(42)
     ax.axhline(0, color="#888888", lw=0.8, ls="--", zorder=0)
     pos = list(range(len(data)))
@@ -80,10 +81,12 @@ def _boxes(ax: plt.Axes, data: list[np.ndarray], labels: list[str], colors: list
     ax.boxplot([data[i] for i in boxed], positions=boxed, widths=0.5, showfliers=False, medianprops={"color": "#111111", "lw": 1.1},
                boxprops={"color": BOX_COLOR, "lw": 0.9}, whiskerprops={"color": BOX_COLOR, "lw": 0.8},
                capprops={"color": BOX_COLOR, "lw": 0.8}, zorder=2)
-    for x, d, col in zip(pos, data, colors):
+    for i, (x, d, col) in enumerate(zip(pos, data, colors)):
         many = len(d) > STRIP_MANY
         few = len(d) < MIN_BOX
-        ax.scatter(x + rng.uniform(-0.17, 0.17, len(d)), d, s=3 if many else (14 if few else 8), color=col,
+        xs = x + rng.uniform(-0.17, 0.17, len(d))   # 乱数は全点ぶん引く（隠す点があっても、ほかの点の位置を変えない）
+        show = np.ones(len(d), bool) if hide is None or hide[i] is None else ~hide[i]
+        ax.scatter(xs[show], d[show], s=3 if many else (14 if few else 8), color=col,
                    alpha=0.3 if many else 0.85, lw=0, zorder=3 if few else 1)
     ax.set_xticks(pos)
     ax.set_xticklabels([f"{lab}\n(n = {len(d)})" for lab, d in zip(labels, data)], fontsize=FONT - 2.5)
@@ -169,7 +172,12 @@ def build(cfg: dict) -> plt.Figure:
     n_dx = inhouse["diagnosis"].value_counts()
     assert [g for g, _ in groups] == ["SFT_STAT6pos", "Men_STAT6tested", "Men_untested"] and len(data_b[0]) == int(n_dx["SFT"]) \
         and len(data_b[1]) + len(data_b[2]) == int(n_dx["Meningioma"]), [(g, len(d)) for (g, _), d in zip(groups, data_b)]
-    _boxes(ax_b, data_b, [lab for _, lab in groups], [SFT_COLOR if g.startswith("SFT") else MEN_COLOR for g, _ in groups])
+    # 白抜きの丸で示す標本（SFT 側に割り当てられた髄膜腫。_mark が misassigned_cases の行と一致を確かめる）は、散らした点としては描かない
+    # （同じ標本が丸の横にもう 1 点見えていた。査読者役 B、2026-12-05）
+    will_mark = "misassigned_cases" in MAIN + SUPP and (out_root(cfg) / "misassigned_cases" / "cases.csv").exists()
+    hide_b = [((inhouse[inhouse["group_text"] == g]["diagnosis"] == "Meningioma") & (inhouse[inhouse["group_text"] == g]["margin"] > 0)).to_numpy()
+              if will_mark else None for g, _ in groups]
+    _boxes(ax_b, data_b, [lab for _, lab in groups], [SFT_COLOR if g.startswith("SFT") else MEN_COLOR for g, _ in groups], hide=hide_b)
     marked = _mark(ax_b, cfg, inhouse, [g for g, _ in groups])
     ax_b.set_ylabel("d(meningioma) − d(SFT)   (> 0: SFT side)", fontsize=FONT - 1)
     ax_b.set_title(f"{SITE_DISPLAY.get(site, site)} slides\n({SITE_DISPLAY.get(ref, ref)} centroids)", fontsize=FONT)   # 院内も 1 点 = 1 枚（同じ患者の複数の標本を含む。2026-12-04 までは "cases"）

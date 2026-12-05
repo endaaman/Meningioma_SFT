@@ -10,12 +10,19 @@
    コホートのラベル、患者の対応表、STAT6 の群から数える。
 4. 院内の症例の集め方の記述に使う数（依頼元の施設の数、採取の方法、診断の年）。paper1/patho2_cases.xlsx（Sync、git 外）から数だけを出す
    （施設名・症例番号は出力しない）。
+5. 尤度比（2026-12-05、4 回目の査読者役 B の指摘）。最近傍重心法の混同行列（out/nc/binary/confusion.csv）から、
+     陽性尤度比 = 感度 / (1 − 特異度): 0.5 を足さない点推定と対数法の 95% 区間。偽陽性が 0 でなければ有限なので補正は要らない
+       （0 なのは偽陰性で、標準誤差 √(1/TP − 1/(TP+FN) + 1/FP − 1/(FP+TN)) もそのまま計算できる）。
+       偽陽性か真陽性が 0 の行は値を出さない。
+     陰性尤度比 = (1 − 感度) / 特異度: 偽陰性が 0 のとき点推定は 0。区間は 4 つのセルに 0.5 を足した対数法の 95% 区間。
+   これまで: review_noa_v3_checks.py（区間だけ 0.5 を足す）→ review_noa_v3b_checks.py（点推定も 0.5 を足す）。原稿が引くのはここの値。
 
 出力: out/review_noa_v3c_checks/
   excluded_patient_included.csv   方向ごとの tp / fn / fp / tn（除外した患者を含めない値 = いまのコホートの値も並べる）
   meanpool_sft_side.csv           集約の方法 × 方向 × 条件の混同行列、SFT 側の髄膜腫（うち Anaplastic）、TITAN との重なり
   cohort_flow.csv                 site, step, key, n_slides, n_patients
   inhouse_collection.csv          item, value
+  likelihood_ratios.csv           方向 × 条件の tp / fn / fp / tn、陽性尤度比（補正なし）と区間、陰性尤度比と区間（0 のセルがあれば 0.5 を足す）
   summary.md
 
 Usage:
@@ -23,6 +30,7 @@ Usage:
 """
 from __future__ import annotations
 
+import math
 import re
 from pathlib import Path
 
@@ -204,6 +212,28 @@ def inhouse_collection(cfg: dict) -> pd.DataFrame:
     return pd.DataFrame({"item": list(items), "value": list(items.values())})
 
 
+def likelihood_ratios(cfg: dict) -> pd.DataFrame:
+    z = 1.959963984540054
+    conf = pd.read_csv(Path(cfg["output_dir"]) / "nc" / "binary" / "confusion.csv")
+    rows = []
+    for (tr, te, v), g in conf.groupby(["train_source", "test_source", "variant"], sort=False):
+        n = {(int(r.true), int(r.pred)): int(r.n) for r in g.itertuples()}
+        tp, fn, fp, tn = n.get((1, 1), 0), n.get((1, 0), 0), n.get((0, 1), 0), n.get((0, 0), 0)
+        row = {"reference": tr, "test": te, "variant": v, "tp": tp, "fn": fn, "fp": fp, "tn": tn}
+        if tp and fp:   # 補正なし。sens = 1 でも有限
+            lrp = (tp / (tp + fn)) / (fp / (fp + tn))
+            se = math.sqrt(1 / tp - 1 / (tp + fn) + 1 / fp - 1 / (fp + tn))
+            row |= {"lr_pos": lrp, "lr_pos_lo": lrp * math.exp(-z * se), "lr_pos_hi": lrp * math.exp(z * se)}
+        add = 0.5 if min(tp, fn, fp, tn) == 0 else 0.0
+        a, b, c, d = tp + add, fn + add, fp + add, tn + add
+        lrn_c = (b / (a + b)) / (d / (c + d))
+        se_n = math.sqrt(1 / b - 1 / (a + b) + 1 / d - 1 / (c + d))
+        row |= {"lr_neg": (fn / (tp + fn)) / (tn / (fp + tn)), "lr_neg_lo": lrn_c * math.exp(-z * se_n), "lr_neg_hi": lrn_c * math.exp(z * se_n),
+                "lr_neg_continuity_added": add}
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     cfg = load_config()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -212,6 +242,7 @@ def main() -> None:
         "meanpool_sft_side": meanpool_sft_side(cfg),
         "cohort_flow": cohort_flow(cfg),
         "inhouse_collection": inhouse_collection(cfg),
+        "likelihood_ratios": likelihood_ratios(cfg),
     }
     md = ["# review_noa_v3c_checks（繰り返し挙がった指摘への確認）", ""]
     for name, df in parts.items():

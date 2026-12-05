@@ -80,7 +80,13 @@ def main() -> None:
     head = "髄膜腫の STAT6 の記載あり 対 記載なし（記載ありを陽性）"
     both = f"{int(mn['n_tested'])} 対 {int(mn['n_untested'])}"
     rec.append({cols[0]: head, cols[1]: "層別なし", cols[2]: both, cols[3]: DASH, cols[4]: DASH, cols[5]: auc(mn["auc"], mn["auc_lo"], mn["auc_hi"])})
-    rec.append({cols[0]: head, cols[1]: f"同じサブタイプの中（{int(mn['n_subtypes_used'])} サブタイプ）", cols[2]: both, cols[3]: DASH, cols[4]: DASH,
+    # サブタイプで層別した AUC に入るのは、両方の群に 1 枚以上あるサブタイプの標本だけ（記載ありが 0 枚のサブタイプの標本は入らない）。
+    # 枚数は層に入った数を書く（全体の枚数を書くと、入っていない標本まで数えたことになる。査読者役 B、2026-12-05）
+    by = pd.read_csv(root / "stat6_within_stained" / "stained_vs_unstained_by_subtype.csv")
+    by = by[(by["condition"] == COND) & (by["n_tested"] > 0) & (by["n_untested"] > 0)]
+    assert len(by) == int(mn["n_subtypes_used"]) and int(by["n_tested"].sum()) == int(mn["n_tested_in_used_subtypes"])
+    rec.append({cols[0]: head, cols[1]: f"同じサブタイプの中（{int(mn['n_subtypes_used'])} サブタイプ）",
+                cols[2]: f"{int(by['n_tested'].sum())} 対 {int(by['n_untested'].sum())}", cols[3]: DASH, cols[4]: DASH,
                 cols[5]: auc(mn["auc_stratified"], mn["auc_stratified_lo"], mn["auc_stratified_hi"])})
     adj = pd.read_csv(root / "robustness_checks" / "stat6_adjusted.csv")
     adj = adj[adj["condition"] == COND].set_index("stratified_by")
