@@ -3,7 +3,7 @@
     a  コホート全体の UMAP（補正なし、両コホートの全スライド）。SFT は黒、院内の STAT6 の記載がある髄膜腫はサブタイプの色、ほかは灰。
        丸 = EBRAINS、四角 = In-house（描き方は pathology_checks._stat6_umap と同じ。大きく描く）。
     b  院内の症例の距離の差 d(髄膜腫の平均) − d(SFT の平均)（EBRAINS の平均で判定、補正なし、> 0 で SFT 側）を STAT6 の状態の 4 群で。
-       SFT 側に割り当てられた髄膜腫（misassigned_cases の図の行）を、その図の番号と段の記号（例 S1a）で示す。症例番号は出さない。
+       SFT 側に割り当てられた髄膜腫（misassigned_cases の図の行）を、その図の番号と段の記号（例 S1a。本文に sft_side_histology があればその番号、例 3a）で示す。症例番号は出さない。
     c  EBRAINS のスライドの距離の差（院内の平均で判定、補正なし）を SFT / Anaplastic / ほかの髄膜腫 の 3 群で。
 ここでは計算しない。b は stat6_case.py の出力、c は nc.py の予測（binary の prob = 距離の差）を読むだけで、
 群の数と SFT 側の数を既存の出力（robustness_checks.py の anaplastic.csv、misassigned_cases.py の cases.csv）と突き合わせる。
@@ -136,7 +136,10 @@ def _mark(ax: plt.Axes, cfg: dict, inhouse: pd.DataFrame, groups: list[str]) -> 
     d = inhouse.set_index("case_id")
     side = inhouse[(inhouse["diagnosis"] == "Meningioma") & (inhouse["margin"] > 0)]
     assert set(side["case_id"]) == {mis.loc[(r, o), "case_id"] for r, o, _ in marked}, "SFT 側の髄膜腫が misassigned_cases の行と合わない"
-    fig_no = label("misassigned_cases").split()[-1]
+    # 印の番号は、本文に SFT 側の髄膜腫の図（sft_side_histology。行と記号は misassigned_cases の先頭の行と同じ）があればその番号（例 3a）、
+    # 無ければ Supplementary の misassigned_cases の番号（例 S2a）
+    ref = "sft_side_histology" if "sft_side_histology" in MAIN else "misassigned_cases"
+    fig_no = label(ref).split()[-1]
     for role, order, letter in marked:
         r = d.loc[mis.loc[(role, order), "case_id"]]
         x, y = groups.index(r["group_text"]), r["margin"]
@@ -144,7 +147,7 @@ def _mark(ax: plt.Axes, cfg: dict, inhouse: pd.DataFrame, groups: list[str]) -> 
         ax.scatter([x], [y], s=30, facecolors="none", edgecolors="black", linewidths=0.9, zorder=6)
         ax.annotate(f"{fig_no}{letter}", (x, y), xytext=(x + dx, y + dy), fontsize=FONT - 2, ha="center", va="center",
                     arrowprops=dict(arrowstyle="-", color="black", lw=0.5, shrinkA=1, shrinkB=3), zorder=7)
-    return label("misassigned_cases")
+    return label(ref)
 
 
 def build(cfg: dict) -> plt.Figure:

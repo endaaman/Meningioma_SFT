@@ -77,16 +77,26 @@ def _bar(ax: plt.Axes, x0: float, y0: float, length: float, text: str, dy: float
             bbox=dict(boxstyle="round,pad=0.08", fc="white", ec="none", alpha=0.7) if color == "black" else None)
 
 
-def main() -> None:
-    print(f"[{label(NAME)}] {NAME}")
-    cfg = config()
+def load(cfg: dict) -> tuple:
+    """(出力の置き場, cases.csv, candidates.csv)。"""
     root = out_root(cfg) / "misassigned_cases"
     cases = pd.read_csv(root / "cases.csv").set_index(["role", "order"])
     cand = pd.read_csv(root / "candidates.csv").set_index(["case_id", "rank"])
+    return root, cases, cand
 
-    ROWS = rows(cases)
-    not_recorded = _grade_not_recorded(cfg, cases, ROWS)
-    n_patch = len(PICK_DEFAULT)
+
+def draw(cfg: dict, name: str, row_keys: list[tuple[str, int]] | None = None, pick_default: list[int] | None = None,
+         title=None) -> None:
+    """行 = 症例、左に弱拡大、右に強拡大のパッチを並べて name の番号で保存する。
+    row_keys（既定は cases.csv の全行）、pick_default（各行で使う候補の順位。既定は PICK_DEFAULT）、title（見出しを作る関数。既定は _title）を
+    変えると、同じ材料で別の配置の図になる（figs/sft_side_histology.py が本文用の小さい図に使う）。"""
+    root, cases, cand = load(cfg)
+
+    ROWS = rows(cases) if row_keys is None else row_keys
+    PICKS = PICK_DEFAULT if pick_default is None else pick_default
+    title = _title if title is None else title
+    not_recorded = _grade_not_recorded(cfg, cases, rows(cases))
+    n_patch = len(PICKS)
     patch_in, thumb_in, title_in = 1.22, 2.25, 0.24   # inch
     width = thumb_in + patch_in * n_patch + 0.25
     row_in = patch_in + title_in
@@ -97,7 +107,7 @@ def main() -> None:
 
     for i, key in enumerate(ROWS):
         r = cases.loc[key]
-        picks = [cand.loc[(r.case_id, k)] for k in PICK.get(key, PICK_DEFAULT)]
+        picks = [cand.loc[(r.case_id, k)] for k in PICK.get(key, PICKS)[:n_patch]]
         ps = r.patch_size
 
         # 弱拡大: サムネイルのうち白でない範囲（RGB の max − min > 25 の画素の 0.5〜99.5 パーセンタイル ＋ 余白）に切り出す
@@ -126,7 +136,7 @@ def main() -> None:
         # 行の見出し（パネル記号 ＋ 事実だけ）
         pos = ax.get_subplotspec().get_position(fig)
         fig.text(0.0, pos.y1 + 0.04 / height, "abcdefgh"[i], fontsize=FONT + 3, fontweight="bold", va="bottom")
-        fig.text(0.035, pos.y1 + 0.05 / height, _title(r, recorded=key not in not_recorded), fontsize=FONT - 0.5, va="bottom")
+        fig.text(0.035, pos.y1 + 0.05 / height, title(r, recorded=key not in not_recorded), fontsize=FONT - 0.5, va="bottom")
 
         for j, p in enumerate(picks):
             img = np.asarray(Image.open(root / "patches" / r.case_id / f"rank{int(p.name[1])}.png").convert("RGB"))
@@ -140,7 +150,12 @@ def main() -> None:
             if j == 0:
                 n = img.shape[0]
                 _bar(axp, n * 0.06, n * 0.93, PATCH_BAR_UM / r.patch_mpp, f"{PATCH_BAR_UM} µm", n * 0.03, "white")
-    save(fig, cfg, NAME)
+    save(fig, cfg, name)
+
+
+def main() -> None:
+    print(f"[{label(NAME)}] {NAME}")
+    draw(config(), NAME)
 
 
 if __name__ == "__main__":

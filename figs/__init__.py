@@ -11,7 +11,7 @@
 
 図表の並びは置き場 × 版ごとの登録表（REGISTRY）で持ち、config の paper.dir と paper.version から作るキー "{dir}/{version}" で選ぶ
 （2026-12-03 に原稿の置き場を分け直した。ken 決定）:
-    paper1/v4   1 本目（髄膜腫と SFT）。既定。本文の図表と Supplementary の図は v3 と同じ並び（P1_V4_*）。Table 2 を補正なしの 2 行にし、Supplementary の表は 2 つに絞った（2026-12-05）
+    paper1/v4   1 本目（髄膜腫と SFT）。既定。並びは P1_V4_*（本文の図は v3 の 3 枚に、SFT 側に割り当てられた髄膜腫の組織像を Fig 3 として足した 4 枚）。Table 2 を補正なしの 2 行にし、Supplementary の表は 2 つに絞った（2026-12-05）
     paper1/v3   圧縮の前の版（2026-12-05 の 4 回目の模擬査読を受けた版。比較のため残す）。並びは P1_V3_*（2026-12-04: 補正の記述と図表を絞った。本文は Table 1・2 ＋ Fig 1〜3:
                 組織像 / SFT と髄膜腫の分離と STAT6 / 樹形図 3 段（補正なし・平行移動・ComBat））
     paper1/v2   Neuro-Oncology Advances 向けの初版（2026-12-04 の模擬査読を受けた版。比較のため残す）。並びは P1_V2_*（組織像 /
@@ -226,12 +226,19 @@ P1_V3_UNREGISTERED = list(P1_V2_UNREGISTERED) + ["subtype_alignment", "subtype_s
 #   Table 2 は補正なしの 2 行（基準 → 判定の 2 方向）に絞り、補正あり（Macenko 法・GAN・ComBat・平行移動）の行は Supplementary Table S1 に移す
 #   （figs/performance.py と figs/assignment_checks.py の V4_LAYOUT）。本文は補正とサブタイプの文、限界、確認の段落を縮めた。
 #   v3 で入れた配置（表の整理、Fig S4 の UMAP の絞り込みなど）は V3_LAYOUT で v4 も引き継ぐ。
-P1_V4_MAIN = list(P1_V3_MAIN)
+P1_V4_MAIN = [
+    # 並びは本文で最初に引く順。2026-12-05（ken「画像がサプリで？ちょっと見えればいいかな」）: SFT 側に割り当てられた院内の髄膜腫 2 枚の
+    # HE を本文に小さく出す（sft_side_histology。Supplementary の misassigned_cases の a・b の左 3 パッチと同じ材料）。本文の図表は 6 点。
+    "tissue",                       # Fig 1 組織パッチと色の定量
+    "sft_separation",               # Fig 2 SFT と髄膜腫の分離と STAT6 の記載（b の白抜きの丸の記号は 3a・3b）
+    "sft_side_histology",           # Fig 3 SFT 側に割り当てられた院内の髄膜腫 2 枚の組織像（弱拡大 ＋ パッチ 3 枚）
+    "subtype_dendrograms",          # Fig 4 サブタイプの構造（UMAP 3 枚 ＋ 樹形図 3 段: 補正なし / 平行移動 / ComBat。v3 では Fig 3）
+]
 P1_V4_TABLES = list(P1_V3_TABLES)   # performance = Table 2（v4 では補正なしの 2 行。列は 感度・特異度・PPV・balanced accuracy）
 P1_V4_SUPP = [
     # 並びは本文で最初に引く順（2026-12-05: 流れ図を方法のコホートの段落で引くので先頭に。v3 では考察の限界で引いていたので S5）
     "cohort_flow",                    # Fig S1 2 コホートの流れ図
-    "misassigned_cases",              # Fig S2 診断と反対側に割り当てられた院内の標本の組織像
+    "misassigned_cases",              # Fig S2 診断と反対側に割り当てられた院内の標本の組織像（a・b は本文 Fig 3 の 2 枚の 4 パッチ、c は比べる相手の SFT）
     "sft_distance",                   # Fig S3 SFT からの距離
     "excluded_patient_histology",     # Fig S4 除外した EBRAINS の 1 患者の 3 枚
     "umap_harmonization",             # Fig S5 UMAP と指標（各種補正の比較はこの 1 枚）
