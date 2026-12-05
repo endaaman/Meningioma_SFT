@@ -110,9 +110,12 @@ def main() -> None:
     assert n_rep + n_rev + n_same == int(pos.n_slides) == int(f.loc[(oth, "sft")].n_slides)
     rec, nrec = f.loc[(oth, "meningioma_stat6_recorded")], f.loc[(oth, "meningioma_stat6_not_recorded")]
     both = int(rec.n_patients) + int(nrec.n_patients) - int(f.loc[(oth, "meningioma")].n_patients)
+    # paper1/v4（2026-12-05、ken「これも出す意味ある？無いよ」「22枚陽性でいいじゃん」）: SFT の STAT6 は内訳を出さず 1 行
+    sft_text = ("STAT6 nuclear positive" if V4_LAYOUT else
+                f"STAT6 nuclear positive\n{_n(pos.n_slides)} slides\n{n_rep}: pathology report\n{n_rev}: review of the slide\nstained at diagnosis\n"
+                f"{n_same}: same patient's earlier\nspecimens positive")
     boxes = [
-        (xs, ws, f"STAT6 nuclear positive\n{_n(pos.n_slides)} slides\n{n_rep}: pathology report\n{n_rev}: review of the slide\nstained at diagnosis\n"
-                 f"{n_same}: same patient's earlier\nspecimens positive", SFT_FILL, b_sft, xs),
+        (xs, ws, sft_text, SFT_FILL, b_sft, xs),
         (xm - 0.08, 0.15, f"STAT6 recorded\nnuclear negative\n{_n(rec.n_slides)} slides\n({_n(rec.n_patients)} patients)", MEN_FILL, b_men, xm - 0.08),
         (xm + 0.08, 0.15, f"STAT6 not\nrecorded\n{_n(nrec.n_slides)} slides\n({_n(nrec.n_patients)} patients)", MEN_FILL, b_men, xm + 0.08),
     ]

@@ -26,7 +26,10 @@
 区間: 比率は Wilson、AUC はブートストラップ 1,000 回（seed 42。2 施設とも患者単位。院内の患者は data/patho2/patients.csv、2026-12-04 から）。
 
 出力: output_dir/robustness_checks/{magnification.csv, magnification_reverse.csv, anaplastic.csv, by_subtype.csv, by_grade.csv,
-      equal_weight.csv, equal_weight_by_subtype.csv, dendrogram_sensitivity.csv, stat6_adjusted.csv, stat6_by_year.csv, grade_counts.csv, summary.md}
+      equal_weight.csv, equal_weight_by_subtype.csv, dendrogram_sensitivity.csv, stat6_adjusted.csv, stat6_by_year.csv, grade_counts.csv, summary.md,
+      grade_counts_filled.csv, grade_filled_by_subtype.csv}
+      grade_counts_filled.csv は、院内の髄膜腫で報告書に grade の記載が無い標本を診断名から補った内訳（規則は utils/grade.py。paper1/v4 以降の
+      Table 1 が使う。grade_counts.csv と by_grade.csv は記載のままで、paper1/v3 以前の表が使う）。
       （症例番号は出さない）
 
 Usage:
@@ -46,6 +49,7 @@ from dendrogram import adjacent_pairs, group_means, pair_stats, raw_distance, si
 from lp_bootstrap import _load_patients
 from nc import _load
 from utils.display import CONDITION_LABELS, CONDITIONS_FIG3, ordered_subtypes
+from utils.grade import GRADE_MAP, GRADE_RE, fill_grade, last_stated_grade, parse_grade
 from utils.loader import load_config, paper_root
 
 N_BOOT = 1000
@@ -55,8 +59,6 @@ MIN_N = 5
 GRADE_GROUPS = ["Atypical meningioma", "Anaplastic meningioma"]
 EBRAINS_ANNOTATION = Path("/mnt/server42/AI/Datasets/EBRAINS/annotation.csv")   # 公開の注釈（読むだけ）
 INHOUSE_CASE_TABLE = Path("/mnt/server42/AI/Datasets/Meningioma_SFT/__archive/all_cases_updated_n1721.csv")   # 元の症例表（読むだけ）。findings = 所見の文
-GRADE_RE = re.compile(r"[Gg]rade\s*([0-9]|I{1,3}V?|IV)(?:\s*/\s*([0-9]|I{1,3}V?|IV))?(?![A-Za-z])")
-GRADE_MAP = {"I": 1, "II": 2, "III": 3, "IV": 4, "1": 1, "2": 2, "3": 3, "4": 4}
 YEAR_BANDS = [(2017, 2019), (2020, 2021), (2022, 2024)]
 ID_RE = re.compile(r"^[Nn]?(\d{2})-\d+")
 SITE = {"ebrains": "EBRAINS", "patho2": "In-house"}
@@ -177,13 +179,6 @@ def stratified_ci(d: pd.DataFrame, by: list[str], rng: np.random.Generator) -> t
     return float(np.quantile(v, 0.025)), float(np.quantile(v, 0.975))
 
 
-def parse_grade(text: str) -> str:
-    v = sorted({GRADE_MAP[m] for pair in GRADE_RE.findall(str(text)) for m in pair if m in GRADE_MAP})
-    if not v:
-        return "not recorded"
-    return str(v[0]) if len(v) == 1 else "multiple"
-
-
 def main() -> None:
     cfg = load_config()
     out_root = Path(cfg["output_dir"])
@@ -218,6 +213,14 @@ def main() -> None:
         if grade_in.loc[c] == "not recorded":
             grade_in.loc[c] = parse_grade(findings.get(c, ""))
     print(f"  in-house SFT grade: {n_dx} from the diagnosis line, {int((grade_in.loc[sft_ids] != 'not recorded').sum()) - n_dx} more from the findings text")
+    # 診断名から補った grade（院内の髄膜腫だけ。規則は utils/grade.py。SFT は記載の値のまま）。Table 1（paper1/v4 以降）が使う
+    sub_in = d0[d0["source"] == oth].set_index("case_id")["subtype"]
+    grade_in_filled = grade_in.copy()
+    for c in sub_in.index.difference(sft_ids):
+        grade_in_filled.loc[c] = fill_grade(cases.loc[c, "病理組織診断"], sub_in.loc[c])
+    for c in sft_ids.intersection(sub_in.index):   # SFT: 候補が複数書かれ、追加報告で 1 つに定まっている標本は、最後に書かれた grade
+        if grade_in.loc[c] == "multiple":
+            grade_in_filled.loc[c] = last_stated_grade(findings.get(c, "")) or "multiple"
     ann = pd.read_csv(EBRAINS_ANNOTATION)
     ann["case_id"] = ann["uuid"].str[:8]
     grade_eb = ann.set_index("case_id")["grade"].map(lambda g: str(GRADE_MAP.get(str(g), "not recorded")))
@@ -386,6 +389,23 @@ def main() -> None:
             rows.append({"site": site, "diagnosis": dxn, "grade": gr, "n": int(n)})
     G = pd.DataFrame(rows)
     G.to_csv(out / "grade_counts.csv", index=False)
+    # 診断名から補った grade の内訳（院内の髄膜腫だけが grade_counts.csv と違う）と、補う前後の対応（院内。症例番号は出さない）
+    rows, cross = [], []
+    for site, g_series in ((ref, grade_eb), (oth, grade_in_filled)):
+        d = d0[d0["source"] == site]
+        gg = d["case_id"].map(g_series)
+        dx = np.where(d["subtype"].str.contains("sft", case=False), "SFT", "Meningioma")
+        for (dxn, gr), n in pd.Series(1, index=pd.MultiIndex.from_arrays([dx, gg])).groupby(level=[0, 1]).sum().items():
+            rows.append({"site": site, "diagnosis": dxn, "grade": gr, "n": int(n)})
+    GF = pd.DataFrame(rows)
+    assert (GF.groupby("site")["n"].sum() == G.groupby("site")["n"].sum()).all()
+    assert GF[GF["site"] == ref].reset_index(drop=True).equals(G[G["site"] == ref].reset_index(drop=True))
+    assert GF[(GF["site"] == oth) & (GF["diagnosis"] == "SFT")]["n"].sum() == G[(G["site"] == oth) & (G["diagnosis"] == "SFT")]["n"].sum()
+    GF.to_csv(out / "grade_counts_filled.csv", index=False)
+    d = d0[d0["source"] == oth]
+    X = pd.DataFrame({"subtype": d["subtype"].to_numpy(), "grade_recorded": d["case_id"].map(grade_in).to_numpy(),
+                      "grade": d["case_id"].map(grade_in_filled).to_numpy()})
+    X.groupby(["subtype", "grade_recorded", "grade"]).size().rename("n").reset_index().to_csv(out / "grade_filled_by_subtype.csv", index=False)
     # 記載の語の年ごとの内訳（院内。第 5 版の表記「CNS WHO grade」がいつから使われているか）
     t = cases["病理組織診断"].fillna("").astype(str)
     usage = pd.DataFrame({"year": year, "cns_who": t.str.contains("CNS WHO|WHO CNS"), "any_grade": t.map(lambda s: bool(GRADE_RE.search(s)))})

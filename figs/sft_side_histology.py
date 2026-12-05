@@ -26,7 +26,7 @@ PICKS = [1, 2, 3]   # 候補の順位（Supplementary の図の左 3 枚）
 
 
 def _title(r: pd.Series, recorded: bool = True) -> str:
-    """見出し（診断、記載のある grade、距離の差）。Supplementary の図の見出しを短くしたもの。"""
+    """見出し（診断、grade、距離の差）。Supplementary の図の見出しを短くしたもの。"""
     grade = (f", CNS WHO grade {int(r.grade)}" if pd.notna(r.grade) else "") if recorded else ", grade not recorded"
     diff = f"{r.margin:+.2f}".replace("-", "−")
     return f"{r.subtype}{grade} — assigned to the SFT side (distance difference {diff})"

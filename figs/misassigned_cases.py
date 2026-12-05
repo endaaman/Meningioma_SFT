@@ -20,7 +20,7 @@ import pandas as pd
 from matplotlib.gridspec import GridSpec
 from PIL import Image
 
-from figs import label
+from figs import V4_LAYOUT, label
 from figs.common import FONT, config, out_root, save
 
 NAME = "misassigned_cases"
@@ -43,7 +43,7 @@ MARGIN_PATCHES = 1.0  # 弱拡大を切り出すときの余白（パッチの�
 
 
 def _title(r: pd.Series, recorded: bool = True) -> str:
-    """見出し。recorded = False は、診断の行に grade の記載が無い例（診断名から grade を補わない。Table 1 と同じ扱い）。"""
+    """見出し。recorded = False は、診断の行に grade の記載が無い例を "grade not recorded" と出す（paper1/v3 以前。v4 以降は診断名から補った grade を出す）。"""
     dx = "SFT" if r.diagnosis == "SFT" else r.subtype
     grade = (f", CNS WHO grade {int(r.grade)}" if pd.notna(r.grade) else "") if recorded else ", grade not recorded"
     side = "the SFT side" if r.assigned == "SFT" else "the meningioma side"
@@ -95,7 +95,8 @@ def draw(cfg: dict, name: str, row_keys: list[tuple[str, int]] | None = None, pi
     ROWS = rows(cases) if row_keys is None else row_keys
     PICKS = PICK_DEFAULT if pick_default is None else pick_default
     title = _title if title is None else title
-    not_recorded = _grade_not_recorded(cfg, cases, rows(cases))
+    # paper1/v4 以降は、記載の無い髄膜腫の grade を診断名から補う（utils/grade.py。cases.csv の grade は補った値）ので、見出しにそのまま出す
+    not_recorded = set() if V4_LAYOUT else _grade_not_recorded(cfg, cases, rows(cases))
     n_patch = len(PICKS)
     patch_in, thumb_in, title_in = 1.22, 2.25, 0.24   # inch
     width = thumb_in + patch_in * n_patch + 0.25

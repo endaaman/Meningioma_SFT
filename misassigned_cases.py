@@ -39,6 +39,7 @@ from PIL import Image
 
 from paper_patches import load_wsi_index, read_patches, white_ratio
 from utils.display import CONDITIONS_FIG3
+from utils.grade import grade_by_diagnosis
 from utils.loader import load_config, paper_dir
 
 N_CANDIDATES = 8      # 症例ごとの候補数
@@ -54,7 +55,7 @@ def _grade(subtype: str, text: str) -> str:
     if m:
         g = m.group(1).upper()
         return {"I": "1", "II": "2", "III": "3", "IV": "4"}.get(g, g)
-    return {"Atypical meningioma": "2", "Anaplastic meningioma": "3"}.get(subtype, "")
+    return grade_by_diagnosis(subtype) if subtype in ("Atypical meningioma", "Anaplastic meningioma") else ""   # 規則は utils/grade.py
 
 
 def _stat6(group_text: str) -> str:
