@@ -51,7 +51,7 @@ def _title(r: pd.Series, recorded: bool = True) -> str:
     diff = f"{r.margin:+.2f}".replace("-", "−")
     stat6 = r.stat6
     if V4_LAYOUT and r.diagnosis != "SFT" and r.assigned == "SFT" and stat6 == "not recorded":
-        stat6 = "nuclear negative"   # 仮: ken の見込み（2026-12-05）。結果を聞いたら照合（本研究で追加した STAT6。報告書には記載が無い）
+        stat6 = "nuclear negative"   # 本研究で追加した STAT6（2 枚とも陰性。ken 2026-12-08）。報告書には記載が無い
     return f"{dx}{grade}; STAT6 {stat6} — {verdict} {side} (distance difference {diff})"
 
 
