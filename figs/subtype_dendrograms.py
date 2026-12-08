@@ -29,9 +29,9 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 
 import dendrogram
-from figs import label, stem
-from figs.common import config, fig_dir, out_root, src_markers
-from figs.subtype_structure import (AX_B, AX_L, AX_R, FRAME_PAD, MARKER_SIZE, ROW_H, ROW_W, TREE_SCALE, _row_geometry,
+from figs import SUBMISSION, label, stem
+from figs.common import config, fig_dir, fsize, out_root, panel_case, save, src_markers, tick_labelsize
+from figs.subtype_structure import (AX_B, AX_L, AX_R, DPI, FRAME_PAD, MARKER_SIZE, ROW_H, ROW_W, TREE_SCALE, _row_geometry,
                                     check_frames, load, marker_specs, save_tree_figure)
 from utils.display import SITE_LABELS, ordered_subtypes, shorten, subtype_color_map
 
@@ -42,6 +42,8 @@ ALL_GROUPS = "all groups in both cohorts"
 FS = 22               # 見出しの文字（subtype_structure と同じ）
 UMAP_H = 8.0          # in。UMAP の段の高さ（見出しと軸の題を含む）
 LEGEND_H3 = 2.0       # in。凡例（UMAP の全サブタイプが入るので 2 行）
+# 樹形図の縦軸の目盛りと題（既定は draw_dendrogram の既定と同じ 16）。投稿用（英語版）は凡例と同じ 18（仕上がりの幅 178 mm で約 1/3 に縮小して約 6 pt）
+TREE_TICK_FS = fsize(FS - 6, 18)
 
 
 def _umap(ax: plt.Axes, coords: pd.DataFrame, sub_map: dict, src_mkr: dict) -> None:
@@ -78,7 +80,7 @@ def build(cfg: dict) -> plt.Figure:
         ax = fig.add_axes([AX_L + i * (w + gap), (fig_h - UMAP_H + 1.0) / fig_h, w, (UMAP_H - 2.2) / fig_h])
         _umap(ax, coords[v], sub_map, src_mkr)
         ax.set_title(TITLES[v], fontsize=FS, loc="left", pad=8)
-        ax.text(-0.17 if i == 0 else -0.09, 1.05, "abc"[i], transform=ax.transAxes, fontsize=30, fontweight="bold", va="bottom")
+        ax.text(-0.17 if i == 0 else -0.09, 1.05, panel_case("abc"[i]), transform=ax.transAxes, fontsize=30, fontweight="bold", va="bottom")
 
     # d–f: 樹形図
     data = {v: load(cfg, v) for v in VARIANTS}
@@ -91,19 +93,20 @@ def build(cfg: dict) -> plt.Figure:
         assert all(specs[lab]["color"] == sub_map[s] for lab, s in zip(groups["label"], groups["subtype"]))   # 葉の色 = 凡例・UMAP の色
         npairs = dendrogram.draw_dendrogram(ax, mat, False, specs, ymax=ymax, marker_size=MARKER_SIZE,
                                             frame_pad=FRAME_PAD, band_frac=band_frac, bottom_frac=bottom_frac)
+        tick_labelsize(ax, "y", FS - 6, TREE_TICK_FS)   # 既定は draw_dendrogram の既定（16）と同じ
         check_frames(ax)
-        ax.set_ylabel("Merge height\n(normalized distance)", fontsize=FS - 6, labelpad=10)
+        ax.set_ylabel("Merge height\n(normalized distance)", fontsize=TREE_TICK_FS, labelpad=10)
         n_men, k_men = int(sens.loc[v, "n_meningioma_groups"]), int(sens.loc[v, "adjacent_pairs_meningioma"])
         assert npairs == int(sens.loc[v, "adjacent_pairs"]) and npairs - k_men in (0, 1), (v, npairs, k_men)
         ax.set_title(f"{TITLES[v]}   meningioma subtypes adjacent across cohorts: {k_men}/{n_men}", fontsize=FS, loc="left", pad=8)
-        ax.text(-0.06, 1.08, "def"[i], transform=ax.transAxes, fontsize=30, fontweight="bold", va="bottom")
+        ax.text(-0.06, 1.08, panel_case("def"[i]), transform=ax.transAxes, fontsize=30, fontweight="bold", va="bottom")
 
     # 凡例（a–f 共通。UMAP に出る全サブタイプ）
     ax_l = fig.add_axes([AX_L, 0.0, AX_R - AX_L, LEGEND_H3 / fig_h]); ax_l.axis("off")
     h = [Patch(color=sub_map[s], label=shorten(s, cfg)) for s in subs]
     h += [Line2D([0], [0], marker=m, color="#555555", ls="none", markersize=18, label=SITE_LABELS.get(t, t)) for t, m in src_mkr.items()]
     h.append(Rectangle((0, 0), 1, 1, fill=False, linestyle="--", edgecolor="#555555", linewidth=2.0,
-                       label="same subtype, both cohorts adjacent (d–f)"))
+                       label=f"same subtype, both cohorts adjacent ({panel_case('d–f')})"))
     ax_l.legend(handles=h, loc="center", ncol=10, frameon=False, fontsize=18, handlelength=1.6, handletextpad=0.5, columnspacing=1.4)
     return fig
 
@@ -111,6 +114,9 @@ def build(cfg: dict) -> plt.Figure:
 def main() -> None:
     print(f"[{label(NAME)}] {NAME}")
     cfg = config()
+    if SUBMISSION:   # 投稿用（英語版）: figs.common.save（fig_en/ の PNG は既定と同じ 150 dpi）
+        save(build(cfg), cfg, NAME, dpi=DPI)
+        return
     fig_dir(cfg).mkdir(parents=True, exist_ok=True)
     save_tree_figure(build(cfg), fig_dir(cfg) / stem(NAME))
 

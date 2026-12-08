@@ -21,7 +21,7 @@ from matplotlib.gridspec import GridSpec
 from PIL import Image
 
 from figs import V4_LAYOUT, label
-from figs.common import FONT, config, out_root, save
+from figs.common import FONT, config, fsize, out_root, panel_case, save
 
 NAME = "misassigned_cases"
 
@@ -40,6 +40,7 @@ def rows(cases: pd.DataFrame) -> list[tuple[str, int]]:
 THUMB_BAR_MM = 2      # 弱拡大のスケールバー
 PATCH_BAR_UM = 100    # 強拡大のスケールバー
 MARGIN_PATCHES = 1.0  # 弱拡大を切り出すときの余白（パッチの辺の長さを 1 として）
+BAR_FS = fsize(FONT - 2, 6.5)   # スケールバーの文字（投稿用（英語版）は仕上がりの幅 178 mm で 6 pt 以上に）
 
 
 def _title(r: pd.Series, recorded: bool = True) -> str:
@@ -76,7 +77,7 @@ def _grade_not_recorded(cfg: dict, cases: pd.DataFrame, keys: list[tuple]) -> se
 
 def _bar(ax: plt.Axes, x0: float, y0: float, length: float, text: str, dy: float, color: str) -> None:
     ax.plot([x0, x0 + length], [y0, y0], color=color, lw=2.2, solid_capstyle="butt")
-    ax.text(x0 + length / 2, y0 - dy, text, color=color, ha="center", va="bottom", fontsize=FONT - 2, fontweight="bold",
+    ax.text(x0 + length / 2, y0 - dy, text, color=color, ha="center", va="bottom", fontsize=BAR_FS, fontweight="bold",
             bbox=dict(boxstyle="round,pad=0.08", fc="white", ec="none", alpha=0.7) if color == "black" else None)
 
 
@@ -139,7 +140,7 @@ def draw(cfg: dict, name: str, row_keys: list[tuple[str, int]] | None = None, pi
         _bar(ax, x0 + (x1 - x0) * 0.04, y1 - (y1 - y0) * 0.06, bar, f"{THUMB_BAR_MM} mm", (y1 - y0) * 0.02, "black")
         # 行の見出し（パネル記号 ＋ 事実だけ）
         pos = ax.get_subplotspec().get_position(fig)
-        fig.text(0.0, pos.y1 + 0.04 / height, "abcdefgh"[i], fontsize=FONT + 3, fontweight="bold", va="bottom")
+        fig.text(0.0, pos.y1 + 0.04 / height, panel_case("abcdefgh"[i]), fontsize=FONT + 3, fontweight="bold", va="bottom")
         fig.text(0.035, pos.y1 + 0.05 / height, title(r, recorded=key not in not_recorded), fontsize=FONT - 0.5, va="bottom")
 
         for j, p in enumerate(picks):

@@ -24,7 +24,7 @@ import pandas as pd
 from matplotlib.gridspec import GridSpec
 from PIL import Image
 
-from figs.common import CONDITION_COLORS, FONT, SITE_DISPLAY, config, out_root, panel_fig, paper_dir, save
+from figs.common import CONDITION_COLORS, FONT, SITE_DISPLAY, config, fsize, out_root, panel_fig, paper_dir, save, tick_labelsize
 from utils.display import make_abbrev, subtype_color_map
 
 NAME = "tissue"
@@ -122,6 +122,7 @@ def draw_patch_grid(fig: plt.Figure, gs, cfg: dict) -> None:
                 _scale_bar(ax, _mpp(cfg, site, r.case_id), img.shape[0])
 
 
+COLOR_TICK = fsize(6, 7)   # b の目盛りと群の名前（投稿用（英語版）は仕上がりの幅 178 mm で 6 pt 以上に）
 COLOR_METRICS = [("L", "L* (lightness)"), ("a", "a* (green–red)"), ("b", "b* (blue–yellow)"),
                  ("H", "Hematoxylin"), ("E", "Eosin")]
 
@@ -156,8 +157,8 @@ def draw_color(fig: plt.Figure, gs, cfg: dict) -> None:
             ax.scatter(k + rng.uniform(-0.18, 0.18, len(v)), v, s=2, color=col, alpha=0.4, linewidths=0)
             ax.hlines(np.median(v), k - 0.3, k + 0.3, color="black", lw=1.2)
         ax.set_xticks(range(len(groups)))
-        ax.set_xticklabels(labels, fontsize=6, rotation=35, ha="right", rotation_mode="anchor")
-        ax.tick_params(axis="y", labelsize=6)
+        ax.set_xticklabels(labels, fontsize=COLOR_TICK, rotation=35, ha="right", rotation_mode="anchor")
+        tick_labelsize(ax, "y", 6, COLOR_TICK)
         ax.set_title(title, fontsize=7)
         ax.spines[["top", "right"]].set_visible(False)
 

@@ -24,7 +24,7 @@ from matplotlib.gridspec import GridSpec
 from PIL import Image
 
 from figs import label
-from figs.common import FONT, config, out_root, save
+from figs.common import FONT, config, out_root, panel_case, save
 from figs.misassigned_cases import MARGIN_PATCHES, PATCH_BAR_UM, THUMB_BAR_MM, _bar
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
@@ -98,7 +98,7 @@ def main() -> None:
     ax_a = fig.add_axes([0.045, bottom, 0.5, top - bottom])
     handles = _umap(ax_a, cfg)
     ax_a.set_title("All slides, uncorrected", fontsize=FONT)
-    fig.text(0.0, top + 0.02 / height, "a", fontsize=FONT + 3, fontweight="bold", va="bottom")
+    fig.text(0.0, top + 0.02 / height, panel_case("a"), fontsize=FONT + 3, fontweight="bold", va="bottom")
     fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.58, top), ncol=1, frameon=False, handlelength=1.0,
                handleheight=0.9, handletextpad=0.5, labelspacing=0.55, borderaxespad=0, fontsize=FONT - 0.5)
 
@@ -140,7 +140,7 @@ def main() -> None:
         bar = THUMB_BAR_MM * 1000 / r.wsi_mpp * r.thumb_scale
         _bar(ax, x0 + (x1 - x0) * 0.04, y1 - (y1 - y0) * 0.06, bar, f"{THUMB_BAR_MM} mm", (y1 - y0) * 0.02, "black")
         pos = ax.get_subplotspec().get_position(fig)
-        fig.text(0.0, pos.y1 + 0.04 / height, "bcd"[i], fontsize=FONT + 3, fontweight="bold", va="bottom")
+        fig.text(0.0, pos.y1 + 0.04 / height, panel_case("bcd"[i]), fontsize=FONT + 3, fontweight="bold", va="bottom")
         fig.text(0.035, pos.y1 + 0.05 / height, _title(pd.Series(r._asdict())), fontsize=FONT, va="bottom")
 
         for j, p in enumerate(picks):

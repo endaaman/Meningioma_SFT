@@ -25,7 +25,7 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 
 from figs import MAIN, SUPP, V4_LAYOUT, label
-from figs.common import FONT, SITE_DISPLAY, config, out_root, panel, save, src_markers
+from figs.common import FONT, SITE_DISPLAY, config, fsize, out_root, panel, panel_case, save, src_markers, tick_labelsize
 from figs.misassigned_cases import rows as misassigned_rows
 from figs.pathology_checks import BG_COLOR, GROUPS, OTHER_COLOR, SUBTYPES
 from utils.display import shorten, subtype_color_map
@@ -51,6 +51,9 @@ MEN_TESTED_TITLE = "Meningioma with STAT6 recorded"
 if V4_LAYOUT:
     LABELS_B = {**LABELS_B, "Men_STAT6tested": "Meningioma\nSTAT6\nnegative", "Men_untested": "Meningioma\nSTAT6 not\nperformed"}
     MEN_TESTED_TITLE = "STAT6-negative meningioma"
+# 目盛りと b の印の記号の文字（投稿用（英語版）は仕上がりの幅 178 mm で 6 pt 以上に）。箱ひげの群の名前（FONT − 2.5）は大きくすると
+# c の "Anaplastic meningioma" と "Other meningiomas" が重なるので既定のまま（仕上がりで約 5.2 pt。直すには c の幅か改行の組み替えが要る）
+TICK_FS = fsize(FONT - 2, 6.5)
 # c の群（表示名）
 GROUPS_C = ["SFT", "Anaplastic\nmeningioma", "Other\nmeningiomas"]
 
@@ -97,7 +100,7 @@ def _boxes(ax: plt.Axes, data: list[np.ndarray], labels: list[str], colors: list
     ax.set_xticks(pos)
     ax.set_xticklabels([f"{lab}\n(n = {len(d)})" for lab, d in zip(labels, data)], fontsize=FONT - 2.5)
     ax.set_xlim(-0.6, len(data) - 0.4)
-    ax.tick_params(axis="y", labelsize=FONT - 2)
+    tick_labelsize(ax, "y", FONT - 2, TICK_FS)
     ax.spines[["top", "right"]].set_visible(False)
 
 
@@ -151,7 +154,7 @@ def _mark(ax: plt.Axes, cfg: dict, inhouse: pd.DataFrame, groups: list[str]) -> 
         x, y = groups.index(r["group_text"]), r["margin"]
         dx, dy = LABEL_OFFSET.get((role, order), (0.6, 0.0))
         ax.scatter([x], [y], s=30, facecolors="none", edgecolors="black", linewidths=0.9, zorder=6)
-        ax.annotate(f"{fig_no}{letter}", (x, y), xytext=(x + dx, y + dy), fontsize=FONT - 2, ha="center", va="center",
+        ax.annotate(f"{fig_no}{panel_case(letter)}", (x, y), xytext=(x + dx, y + dy), fontsize=TICK_FS, ha="center", va="center",
                     arrowprops=dict(arrowstyle="-", color="black", lw=0.5, shrinkA=1, shrinkB=3), zorder=7)
     return label(ref)
 

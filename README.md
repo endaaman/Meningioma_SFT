@@ -212,6 +212,9 @@ uv run python encoder_comparison.py --reference meningioma # v4 Fig 6d 用: 施�
 # ファイル名は番号付き（例 fig3_umap_harmonization.png）。番号は figs/__init__.py だけで決まる
 uv run python -m figs.all
 uv run python -m figs.umap_harmonization   # 1 つだけ作る場合
+# 投稿用（英語版）の図: パネル記号を大文字、図の中の綴りを米国式にして fig_en/（PNG、ファイル名は fig/ と同じ）と submission/fig/（組織像を含む図は 178 mm 幅で 600 dpi の TIFF・LZW・RGB、
+# ほかは EPS ＋ 透明度を使う図は PDF も）に出す。表は作らず fig/・tables/ は触らない。仕上がりの幅での最小の文字の大きさをログに出す（figs/common.py の save）
+MENINGIOMA_SFT_FIGS=submission uv run python -m figs.all
 ```
 
 

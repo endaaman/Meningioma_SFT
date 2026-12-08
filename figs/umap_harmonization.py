@@ -28,8 +28,8 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 from figs import V3_LAYOUT, label
-from figs.common import (CONDITION_COLORS, CONDITION_LABELS, CONDITION_LABELS_SHORT, FONT, config, out_root, panel,
-                         save, src_markers)
+from figs.common import (CONDITION_COLORS, CONDITION_LABELS, CONDITION_LABELS_SHORT, FONT, config, fsize, out_root, panel,
+                         save, src_markers, tick_labelsize)
 from utils.display import CONDITIONS_FIG3, SITE_LABELS, ordered_subtypes, shorten, subtype_color_map
 
 NAME = "umap_harmonization"
@@ -42,6 +42,9 @@ NULL_STATE = "original"       # chance level は補正なし条件の帰無平�
 # ここの UMAP は画像に掛ける補正の 2 枚（Macenko 法、GAN）だけにする。隣り合う組は本文・表と同じ髄膜腫の 12 群で数える
 # （robustness_checks の dendrogram_sensitivity.csv の全群の行。method_compare の値は SFT を含む 13 群）。ほかの版の出力は変えない。
 V3 = V3_LAYOUT
+# 目盛り・条件名・括りの文字（投稿用（英語版）は仕上がりの幅 178 mm で 6 pt 以上に）。棒の上の値（FONT − 3）は大きくすると隣の棒の値と
+# 触れる（d の 10.29 と 10.53 など）ので既定のまま（仕上がりで約 5.4 pt。直すには棒の幅か値の置き方の組み替えが要る）
+SMALL = fsize(FONT - 3, 5.6)
 UMAP_VARIANTS = ["macenko", "gan"] if V3 else list(VARIANTS)
 
 
@@ -82,12 +85,12 @@ def _bar(ax: plt.Axes, s: pd.DataFrame, key: str, title: str, fmt: str, ref: flo
     ax.set_xlim(-0.6, len(VARIANTS) - 0.4)
     ax.set_xticks(x)
     if xlabels:
-        ax.set_xticklabels([CONDITION_LABELS_SHORT[c] for c in VARIANTS], fontsize=FONT - 3, rotation=35,
+        ax.set_xticklabels([CONDITION_LABELS_SHORT[c] for c in VARIANTS], fontsize=SMALL, rotation=35,
                            ha="right", rotation_mode="anchor")
     else:
         ax.set_xticklabels([])
     ax.set_title(title + (f" {arrow}" if arrow else "") + sub, fontsize=FONT - 1)
-    ax.tick_params(axis="y", labelsize=FONT - 3)
+    tick_labelsize(ax, "y", FONT - 3, SMALL)
     ax.spines[["top", "right"]].set_visible(False)
 
 
@@ -96,7 +99,7 @@ def _tiers(ax: plt.Axes, y: float = -0.42) -> None:
     for name, idx in TIERS:
         x0, x1 = idx[0] - 0.35, idx[-1] + 0.35
         ax.plot([x0, x1], [y, y], color="#333333", lw=0.7, transform=ax.get_xaxis_transform(), clip_on=False)
-        ax.text((x0 + x1) / 2, y - 0.05, name, ha="center", va="top", fontsize=FONT - 3,
+        ax.text((x0 + x1) / 2, y - 0.05, name, ha="center", va="top", fontsize=SMALL,
                 transform=ax.get_xaxis_transform(), clip_on=False)
 
 

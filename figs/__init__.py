@@ -20,8 +20,15 @@
     paper0/v3   2026-12-03 までの v3（凍結）。V3_*
     paper0/v4   同じく v4（腫瘍をまたぐ版、2 本目の出発点）。V4_*（paper0/v4/figures.md の先頭の仕様）
 paper0 は凍結なので、paper0 のキーで figs.all を回して上書きしない（登録が引けることだけを保つ）。
+
+投稿用（英語版）の図（2026-12-08）: 環境変数 MENINGIOMA_SFT_FIGS=submission で作ると、パネル記号とパネルを指す文字を大文字に
+（A, B, C。figs.common.panel_case）、図の中の英国式の綴りを米国式に（figs.common.spell。データセット名と EBRAINS の登録名は原綴り）し、
+出力先を {paper.dir}/{version}/fig_en/（PNG、原稿の PDF に埋める用。ファイル名は fig/ と同じ）と submission/fig/
+（組織像を含む図は 600 dpi の TIFF、グラフだけの図は EPS ＋ 透明度を使う図は PDF も）に変える。表は作らない。既定（未設定）は今までどおり。
+    MENINGIOMA_SFT_FIGS=submission uv run python -m figs.all
 """
 
+import os as _os
 from pathlib import Path as _Path
 
 from utils.loader import load_config as _load_config
@@ -272,6 +279,10 @@ if VERSION not in REGISTRY:
     raise KeyError(f"figs: config の paper.dir / paper.version（{VERSION!r}）の登録表が無い（{sorted(REGISTRY)}）")
 V3_LAYOUT = VERSION in ("paper1/v3", "paper1/v4")   # paper1/v3 で入れた配置（v4 も引き継ぐ）。各スクリプトの版の分岐はこれを見る
 V4_LAYOUT = VERSION == "paper1/v4"                  # paper1/v4 だけの配置（Table 2 を補正なしの 2 行に、補正ありの行は Table S1 へ）
+_FIGS_MODE = _os.environ.get("MENINGIOMA_SFT_FIGS", "")
+if _FIGS_MODE not in ("", "submission"):
+    raise ValueError(f"figs: MENINGIOMA_SFT_FIGS は未設定か 'submission'（{_FIGS_MODE!r}）")
+SUBMISSION = _FIGS_MODE == "submission"             # 投稿用（英語版）の図。上の docstring と figs/common.py の save
 MAIN, TABLES, SUPP, SUPP_TABLES, SUPP_DATA, UNREGISTERED = (
     REGISTRY[VERSION][k] for k in ("MAIN", "TABLES", "SUPP", "SUPP_TABLES", "SUPP_DATA", "UNREGISTERED"))
 
