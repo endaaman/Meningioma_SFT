@@ -12,6 +12,8 @@ TITAN のスライド埋め込み（標本ごとの平均。患者で重みづ�
     same_subtype … 同じサブタイプの、2 コホートの平均どうし（樹形図の 12 サブタイプ）
     within_pair  … 同じコホートの中の、髄膜腫のサブタイプの平均どうし（12 群、66 組 × 2 コホート）
     within_nn    … 各サブタイプから、同じコホートで最も近いほかのサブタイプまで
+    shift_tumor_cos … 施設のずれ（2 コホートの全標本の平均の差）と、同じコホートの SFT − 髄膜腫の向きのコサイン類似度
+                      （distance の列に入れる。距離ではない。最近傍重心法の割り当ては、ずれのうちこの向きの成分で動く）
 
 per_subtype.csv は、サブタイプ（と SFT）ごとに、同じ群の 2 コホートの平均どうしの距離（cross）と、同じコホートで
 最も近いほかの群までの距離（nn_<cohort>）を並べる。SFT の nn は最も近い髄膜腫のサブタイプ、髄膜腫の nn は
@@ -77,7 +79,14 @@ def distances(df: pd.DataFrame, cfg: dict, variant: str) -> pd.DataFrame:
         add("tumor", s, "SFT", "meningioma", int(m.sum()), int((~m).sum()),
             np.linalg.norm(X[m].mean(0) - X[~m].mean(0)))
     e, p = sources
-    add("cohort_all", "both", e, p, len(emb[e]), len(emb[p]), np.linalg.norm(emb[e].mean(0) - emb[p].mean(0)))
+    shift = emb[p].mean(0) - emb[e].mean(0)
+    add("cohort_all", "both", e, p, len(emb[e]), len(emb[p]), np.linalg.norm(shift))
+    for s in sources:
+        X, m = emb[s], sft[s]
+        axis = X[m].mean(0) - X[~m].mean(0)
+        nrm = np.linalg.norm(shift) * np.linalg.norm(axis)
+        add("shift_tumor_cos", s, "shift", "SFT-meningioma", len(emb[e]), len(emb[p]),
+            float(shift @ axis / nrm) if nrm > 0 else np.nan)
     add("cohort_men", "both", e, p, int((~sft[e]).sum()), int((~sft[p]).sum()),
         np.linalg.norm(emb[e][~sft[e]].mean(0) - emb[p][~sft[p]].mean(0)))
     add("cohort_sft", "both", e, p, int(sft[e].sum()), int(sft[p].sum()),
@@ -151,6 +160,8 @@ def report(dist: pd.DataFrame, per: pd.DataFrame, min_n: int = 10) -> str:
         lines += [f"## {v}", "",
                   f"- 施設のずれ（全標本の平均どうし）: {shift:.2f}",
                   f"- SFT − 髄膜腫（コホートの中）: " + ", ".join(f"{r.cohort} {r.distance:.2f}" for r in tumor.itertuples()),
+                  f"- 施設のずれと SFT − 髄膜腫の向きのコサイン類似度: " + ", ".join(
+                      f"{r.cohort} {r.distance:.3f}" for r in d[d["kind"] == "shift_tumor_cos"].itertuples()),
                   f"- 髄膜腫の各サブタイプ − SFT（コホートの中）: {sub_sft['distance'].min():.2f}–{sub_sft['distance'].max():.2f}"
                   f"（中央値 {sub_sft['distance'].median():.2f}）",
                   f"- 同じサブタイプの 2 コホートの平均どうし: {same['distance'].min():.2f}–{same['distance'].max():.2f}"
