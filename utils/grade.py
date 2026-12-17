@@ -1,6 +1,8 @@
-"""WHO grade の決め方（院内の髄膜腫）。規則はここ 1 か所（ken 2026-12-05。経緯は paper1/decisions.md）。
+"""WHO grade の決め方（院内の髄膜腫）。規則はここ 1 か所（ken 2026-12-05、2026-12-17。経緯は paper1/decisions.md）。
 
-- 病理報告書の診断の行に grade の記載があれば、その値。
+- Atypical meningioma と Anaplastic meningioma（GRADE_SET_BY_DIAGNOSIS）は、報告書の記載によらず診断名の grade（2、3）
+  （ken 2026-12-17「そろえて」。報告書で grade 1 の Atypical 2 枚と grade 3 の Atypical 1 枚が grade 2 になった）。
+- ほかのサブタイプは、病理報告書の診断の行に grade の記載があれば、その値。
 - 記載が無ければ、診断名（サブタイプ）から決まる値（GRADE_BY_DIAGNOSIS）。
 - 1 つの報告書に違う grade が複数書かれている標本（2 つの腫瘍の報告など）は、その標本の診断名から決まる grade が
   書かれた grade の中にあれば、その値。
@@ -25,6 +27,8 @@ GRADE_BY_DIAGNOSIS = {
     "Atypical meningioma": 2, "Chordoid meningioma": 2, "Clear cell meningioma": 2,
     "Anaplastic meningioma": 3, "Rhabdoid meningioma": 3, "Papillary meningioma": 3,
 }
+# 報告書の記載によらず、診断名の grade を用いるサブタイプ（ken 2026-12-17）。
+GRADE_SET_BY_DIAGNOSIS = frozenset({"Atypical meningioma", "Anaplastic meningioma"})
 
 
 def stated_grades(text: str) -> list[int]:
@@ -50,6 +54,8 @@ def fill_grade(text: str, subtype: str) -> str:
     """記載の grade を、上の規則で補った値。"""
     v = stated_grades(text)
     by_dx = GRADE_BY_DIAGNOSIS.get(str(subtype))
+    if str(subtype) in GRADE_SET_BY_DIAGNOSIS:
+        return str(by_dx)
     if len(v) == 1:
         return str(v[0])
     if not v:

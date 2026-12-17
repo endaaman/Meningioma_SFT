@@ -28,7 +28,8 @@
 出力: output_dir/robustness_checks/{magnification.csv, magnification_reverse.csv, anaplastic.csv, by_subtype.csv, by_grade.csv,
       equal_weight.csv, equal_weight_by_subtype.csv, dendrogram_sensitivity.csv, stat6_adjusted.csv, stat6_by_year.csv, grade_counts.csv, summary.md,
       grade_counts_filled.csv, grade_filled_by_subtype.csv}
-      grade_counts_filled.csv は、院内の髄膜腫で報告書に grade の記載が無い標本を診断名から補った内訳（規則は utils/grade.py。paper1/v4 以降の
+      grade_counts_filled.csv は、院内の髄膜腫で報告書に grade の記載が無い標本を診断名から補い、Atypical と Anaplastic は報告書の記載によらず
+      診断名の grade にした内訳（規則は utils/grade.py。paper1/v4 以降の
       Table 1 が使う。grade_counts.csv と by_grade.csv は記載のままで、paper1/v3 以前の表が使う）。
       （症例番号は出さない）
 

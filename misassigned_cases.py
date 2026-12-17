@@ -39,7 +39,7 @@ from PIL import Image
 
 from paper_patches import load_wsi_index, read_patches, white_ratio
 from utils.display import CONDITIONS_FIG3
-from utils.grade import grade_by_diagnosis
+from utils.grade import GRADE_SET_BY_DIAGNOSIS, grade_by_diagnosis
 from utils.loader import load_config, paper_dir
 
 N_CANDIDATES = 8      # 症例ごとの候補数
@@ -50,12 +50,15 @@ SITE = "patho2"
 
 
 def _grade(subtype: str, text: str) -> str:
-    """CNS WHO grade。診断の記載に grade があればそれを、無ければ Atypical = 2・Anaplastic = 3（診断名が grade を規定する）。"""
+    """CNS WHO grade。Atypical = 2・Anaplastic = 3 は診断名から（報告書の記載によらない。規則は utils/grade.py）。
+    ほかは診断の記載に grade があればそれ。"""
+    if subtype in GRADE_SET_BY_DIAGNOSIS:
+        return grade_by_diagnosis(subtype)
     m = re.search(r"grade\s*([1-4]|I{1,3}V?)\b", text, flags=re.I)
     if m:
         g = m.group(1).upper()
         return {"I": "1", "II": "2", "III": "3", "IV": "4"}.get(g, g)
-    return grade_by_diagnosis(subtype) if subtype in ("Atypical meningioma", "Anaplastic meningioma") else ""   # 規則は utils/grade.py
+    return ""
 
 
 def _stat6(group_text: str) -> str:

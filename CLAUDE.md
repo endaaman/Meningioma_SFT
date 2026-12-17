@@ -26,7 +26,7 @@
 
 ## 解析の約束
 
-- **院内の髄膜腫の grade は、病理報告書の記載があればその値、無ければ診断名から定める**（Atypical 2、Anaplastic 3 など。規則は `utils/grade.py` の 1 か所。NOS で記載も無いものは不明。ken 2026-12-05）。記録のまま出して表に「記載なし」を並べ、脚注で言い訳する形にしない。SFT は補わない。記載のままの数（`out/robustness_checks/grade_counts.csv`）は paper1/v3 以前の表だけが使う。
+- **院内の髄膜腫の grade は、病理報告書の記載があればその値、無ければ診断名から定める**（Chordoid 2、Rhabdoid 3 など。規則は `utils/grade.py` の 1 か所。NOS で記載も無いものは不明。ken 2026-12-05）。**Atypical と Anaplastic は、報告書の記載によらず診断名の grade（2、3）**（ken 2026-12-17）。記録のまま出して表に「記載なし」を並べ、脚注で言い訳する形にしない。SFT は補わない。記載のままの数（`out/robustness_checks/grade_counts.csv`）は paper1/v3 以前の表だけが使う。
 
 - **評価は最近傍重心法（`nc.py`、訓練不要）に統一。** 線形プローブ（`lp.py`）は参考扱い（数字は decisions.md）。
 - 補正の表示名とコード上の名前: 平行移動 = `centroid`、相似変換 = `affine_free`（正しい倍率・参考 = `affine_oracle`）、ComBat = `combat`、GAN = `gan`、色正規化（Macenko）= `macenko`。**表示名は `utils/display.py` の 1 か所**、コード上の名前・出力パスは変えない。
