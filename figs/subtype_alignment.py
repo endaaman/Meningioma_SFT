@@ -25,14 +25,14 @@ from matplotlib.patches import Patch, Rectangle
 
 import dendrogram
 from figs import label, stem
-from figs.common import config, fig_dir, out_root, src_markers
+from figs.common import CONDITION_TITLES, config, fig_dir, out_root, src_markers
 from figs.subtype_structure import (AX_B, AX_L, AX_R, FRAME_PAD, MARKER_SIZE, ROW_H, ROW_W, TREE_SCALE, _row_geometry,
                                     check_frames, load, marker_specs, save_tree_figure)
 from utils.display import SITE_LABELS, ordered_subtypes, shorten, subtype_color_map
 
 NAME = "subtype_alignment"
 VARIANTS = ["original", "centroid"]
-TITLES = {"original": "Uncorrected", "centroid": "Translation"}   # umap_harmonization と同じ表記
+TITLES = CONDITION_TITLES   # umap_harmonization と同じ表記
 UMAP_H = 8.6          # in。UMAP の段の高さ（見出しと軸の題を含む）
 LEGEND_H = 2.0        # in
 ALL_GROUPS = "all groups in both cohorts"

@@ -24,7 +24,7 @@ from matplotlib.gridspec import GridSpec
 from PIL import Image
 
 from figs import label
-from figs.common import FONT, config, out_root, panel_case, save
+from figs.common import CONDITION_TITLES, FONT, config, out_root, panel_case, save
 from figs.misassigned_cases import MARGIN_PATCHES, PATCH_BAR_UM, THUMB_BAR_MM, _bar
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
@@ -97,7 +97,7 @@ def main() -> None:
     top, bottom = 1 - 0.28 / height, 1 - (0.28 + umap_in - 0.5) / height
     ax_a = fig.add_axes([0.045, bottom, 0.5, top - bottom])
     handles = _umap(ax_a, cfg)
-    ax_a.set_title("All slides, uncorrected", fontsize=FONT)
+    ax_a.set_title(f"All slides, {CONDITION_TITLES['original'].lower()}", fontsize=FONT)   # 投稿用（英語版）は "no harmonization"
     fig.text(0.0, top + 0.02 / height, panel_case("a"), fontsize=FONT + 3, fontweight="bold", va="bottom")
     fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.58, top), ncol=1, frameon=False, handlelength=1.0,
                handleheight=0.9, handletextpad=0.5, labelspacing=0.55, borderaxespad=0, fontsize=FONT - 0.5)

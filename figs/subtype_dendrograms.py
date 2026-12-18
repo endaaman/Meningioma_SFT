@@ -30,20 +30,23 @@ from matplotlib.patches import Patch, Rectangle
 
 import dendrogram
 from figs import SUBMISSION, label, stem
-from figs.common import config, fig_dir, fsize, out_root, panel_case, save, src_markers, tick_labelsize
+from figs.common import CONDITION_TITLES, config, fig_dir, fsize, out_root, panel_case, save, src_markers, tick_labelsize
 from figs.subtype_structure import (AX_B, AX_L, AX_R, DPI, FRAME_PAD, MARKER_SIZE, ROW_H, ROW_W, TREE_SCALE, _row_geometry,
                                     check_frames, load, marker_specs, save_tree_figure)
 from utils.display import SITE_LABELS, ordered_subtypes, shorten, subtype_color_map
 
 NAME = "subtype_dendrograms"
 VARIANTS = ["original", "centroid", "combat"]
-TITLES = {"original": "Uncorrected", "centroid": "Translation", "combat": "ComBat"}   # umap_harmonization と同じ表記
+TITLES = CONDITION_TITLES   # umap_harmonization と同じ表記（投稿用（英語版）の補正なしは "No harmonization"）
 ALL_GROUPS = "all groups in both cohorts"
 FS = 22               # 見出しの文字（subtype_structure と同じ）
 UMAP_H = 8.0          # in。UMAP の段の高さ（見出しと軸の題を含む）
 LEGEND_H3 = 2.0       # in。凡例（UMAP の全サブタイプが入るので 2 行）
-# 樹形図の縦軸の目盛りと題（既定は draw_dendrogram の既定と同じ 16）。投稿用（英語版）は凡例と同じ 18（仕上がりの幅 178 mm で約 1/3 に縮小して約 6 pt）
-TREE_TICK_FS = fsize(FS - 6, 18)
+# 樹形図の縦軸の目盛りと題（既定は draw_dendrogram の既定と同じ 16）、UMAP の軸の題（既定 FS − 4）、凡例（既定 18）。
+# 投稿用（英語版）は 18.5（仕上がりの幅 178 mm で約 1/3 に縮小して 6 pt 以上。18 では 5.97 pt）
+TREE_TICK_FS = fsize(FS - 6, 18.5)
+UMAP_LABEL_FS = fsize(FS - 4, 18.5)
+LEGEND_FS = fsize(18, 18.5)
 
 
 def _umap(ax: plt.Axes, coords: pd.DataFrame, sub_map: dict, src_mkr: dict) -> None:
@@ -54,7 +57,7 @@ def _umap(ax: plt.Axes, coords: pd.DataFrame, sub_map: dict, src_mkr: dict) -> N
             if m.any():
                 ax.scatter(coords.loc[m, "umap1"], coords.loc[m, "umap2"], c=[color], marker=mkr, s=30, alpha=0.75, linewidths=0)
     ax.set_xticks([]); ax.set_yticks([])
-    ax.set_xlabel("UMAP1", fontsize=FS - 4); ax.set_ylabel("UMAP2", fontsize=FS - 4)
+    ax.set_xlabel("UMAP1", fontsize=UMAP_LABEL_FS); ax.set_ylabel("UMAP2", fontsize=UMAP_LABEL_FS)
     for sp in ax.spines.values():
         sp.set_linewidth(1.4)
     ax.spines[["top", "right"]].set_visible(False)
@@ -107,7 +110,7 @@ def build(cfg: dict) -> plt.Figure:
     h += [Line2D([0], [0], marker=m, color="#555555", ls="none", markersize=18, label=SITE_LABELS.get(t, t)) for t, m in src_mkr.items()]
     h.append(Rectangle((0, 0), 1, 1, fill=False, linestyle="--", edgecolor="#555555", linewidth=2.0,
                        label=f"same subtype, both cohorts adjacent ({panel_case('d–f')})"))
-    ax_l.legend(handles=h, loc="center", ncol=10, frameon=False, fontsize=18, handlelength=1.6, handletextpad=0.5, columnspacing=1.4)
+    ax_l.legend(handles=h, loc="center", ncol=10, frameon=False, fontsize=LEGEND_FS, handlelength=1.6, handletextpad=0.5, columnspacing=1.4)
     return fig
 
 

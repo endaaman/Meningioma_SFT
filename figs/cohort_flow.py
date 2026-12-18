@@ -20,7 +20,7 @@ import pandas as pd
 from matplotlib.patches import FancyBboxPatch
 
 from figs import V4_LAYOUT, label
-from figs.common import FONT, SITE_DISPLAY, config, out_root, save, spell
+from figs.common import FONT, SITE_DISPLAY, config, out_root, save, spell, wording
 
 NAME = "cohort_flow"
 EDGE, FILL, SIDE = "#333333", "#ffffff", "#f3f1f5"
@@ -87,15 +87,21 @@ def main() -> None:
 
     # ── EBRAINS
     un, cf = f.loc[(ref, "excluded_unreadable_file")], f.loc[(ref, "excluded_conflicting_diagnoses")]
+    # 投稿用（英語版、2026-12-18）: 本文と Supplementary Methods の語に揃える（EBRAINS の登録名 Haemangiopericytoma、public annotations、
+    # 文の中のサブタイプ名は小文字）。既定の図は今までの語のまま
     column(ref, 0.21, 0.40, f"{SITE_DISPLAY[ref]} (public cohort)",
-           "Slides listed as meningioma or\nhaemangiopericytoma in the public annotation\n" + sp(ref, "listed"),
-           f"Excluded\n{_n(un.n_slides)} slide: public file unreadable\n{_n(cf.n_slides)} slides: {_n(cf.n_patients)} patient with SFT and\natypical meningioma diagnoses",
+           wording("Slides listed as meningioma or\nhaemangiopericytoma in the public annotation\n",
+                   "Slides listed as meningioma or\nHaemangiopericytoma in the public annotations\n") + sp(ref, "listed"),
+           f"Excluded\n{_n(un.n_slides)} slide: public file unreadable\n{_n(cf.n_slides)} slides: {_n(cf.n_patients)} patient with "
+           + wording("SFT and\natypical meningioma diagnoses", "diagnoses of\nboth SFT and atypical meningioma"),
            f"{SITE_DISPLAY[ref]} cohort\n" + sp(ref, "cohort"), 0.105, 0.19, 0.315, 0.19)
     # ── 院内（コホートの箱から始める）
     xs, ws, xm, wm = 0.5525, 0.225, 0.835, 0.31
     ax.text(0.715, 0.985, f"{SITE_DISPLAY[oth]} cohort", ha="center", va="center", fontsize=FONT + 1, fontweight="bold")
     # paper1/v4（2026-12-05、ken）: 院内コホートは、教室がルーチンで行っている脳腫瘍レビューに上がった検体のうち、期間中に髄膜腫または SFT と診断されたもの
-    top = ("Specimens in the routine departmental brain tumour review\ndiagnosed as meningioma or SFT, Oct 2017–Dec 2024\n" if V4_LAYOUT else
+    # 投稿用（英語版、2026-12-18）: 本文・図の説明の "the department's regular brain tumor review" に揃える
+    top = (wording("Specimens in the routine departmental brain tumour review\n", "Specimens in the department's regular brain tumor review\n")
+           + "diagnosed as meningioma or SFT, Oct 2017–Dec 2024\n" if V4_LAYOUT else
            "All meningioma and SFT specimens diagnosed at the department,\nOct 2017–Dec 2024, with a stored whole-slide image\n")
     _, b1 = _box(ax, 0.715, y1 - LH / 2, 0.55, spell(top) + "(one HE slide per specimen)\n" + sp(oth, "cohort"), bold_first=False)
     b_par = []

@@ -1,7 +1,8 @@
 """common.py — 論文図表の共通処理（config・出力先・スタイル・保存）。
 
 投稿用（英語版）の図（環境変数 MENINGIOMA_SFT_FIGS=submission、figs.SUBMISSION）では、panel / panel_fig と panel_case がパネル記号を
-大文字にし、spell が英国式の綴りを米国式にし、save が fig_en/ に PNG、submission/fig/ に投稿の形式（TIFF / EPS / PDF）を書く。
+大文字にし、spell が英国式の綴りを米国式にし、wording が図の中の語を本文の語にし（補正なしの表示名は CONDITION_LABELS などを
+utils/display.py の CONDITION_LABELS_SUBMISSION に差し替える）、save が fig_en/ に PNG、submission/fig/ に投稿の形式（TIFF / EPS / PDF）を書く。
 既定（未設定）の出力は変わらない。
 """
 from __future__ import annotations
@@ -17,9 +18,12 @@ from matplotlib.text import Text
 
 from figs import SUBMISSION, stem
 from utils.display import (CONDITION_COLORS, CONDITION_LABELS, CONDITION_LABELS_JA, CONDITION_LABELS_SHORT,  # noqa: F401
-                           CONDITION_ORDER, CONDITIONS_CORE, CONDITIONS_FIG3, CONDITIONS_FULL, CONDITIONS_SUPP,
-                           SITE_LABELS, order_conditions)
+                           CONDITION_LABELS_SUBMISSION, CONDITION_ORDER, CONDITION_TITLES, CONDITIONS_CORE, CONDITIONS_FIG3,
+                           CONDITIONS_FULL, CONDITIONS_SUPP, SITE_LABELS, order_conditions)
 from utils.loader import load_config, paper_dir, paper_root  # noqa: F401  paper_dir / paper_root の定義は utils/loader.py の 1 か所
+
+if SUBMISSION:   # 投稿用（英語版）: 補正なしの表示名を本文に揃える（utils/display.py の CONDITION_LABELS_SUBMISSION）
+    CONDITION_LABELS = CONDITION_LABELS_SHORT = CONDITION_TITLES = CONDITION_LABELS_SUBMISSION
 
 FONT = 8
 plt.rcParams.update({
@@ -83,6 +87,11 @@ def _us(s: str) -> str:
 def spell(s: str) -> str:
     """図の中の文。投稿用（英語版）では英国式の綴りを米国式に（KEEP_SPELLING は残す）、既定はそのまま。"""
     return _us(s) if SUBMISSION else s
+
+
+def wording(default: str, submission: str) -> str:
+    """図の中の語。投稿用（英語版）では submission（本文の語に揃えたもの）、既定は default のまま。"""
+    return submission if SUBMISSION else default
 
 
 def fsize(default: float, submission: float) -> float:
@@ -184,12 +193,12 @@ def _save_submission(fig: plt.Figure, cfg: dict, name: str, dpi: int) -> None:
     width_mm = FINAL_WIDTH_MM.get(name, DOUBLE_COLUMN_MM)
     width_in = width_mm / 25.4
     scale = width_in / natural_in
-    small = sorted({(round(s * scale, 1), t.replace("\n", " / ")) for s, t in sizes if round(s * scale, 1) < MIN_FONT_PT})   # 0.1 pt 単位で比べる
+    small = sorted({(round(s * scale, 2), t.replace("\n", " / ")) for s, t in sizes if s * scale < MIN_FONT_PT})
     smin = min(s for s, _ in sizes) * scale
     print(f"  final width {width_mm} mm (drawn {natural_in:.2f} in, x{scale:.3f}): smallest text {smin:.2f} pt"
           + (f"; {len(small)} texts below {MIN_FONT_PT:g} pt" if small else ""))
     for s, t in small[:12]:
-        print(f"    {s:.1f} pt  {t[:70]}")
+        print(f"    {s:.2f} pt  {t[:70]}")
     out = submission_dir(cfg)
     out.mkdir(parents=True, exist_ok=True)
     if name in PHOTO_FIGURES:

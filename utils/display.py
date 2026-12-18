@@ -36,6 +36,10 @@ CONDITION_LABELS = {"original": "No correction", "gan": "GAN", "macenko": "Macen
                     "centroid": "Translation", "affine_free": "Similarity", "affine_oracle": "Similarity (oracle)",
                     "combat_recentred": "ComBat (recentred)"}
 CONDITION_LABELS_SHORT = {**CONDITION_LABELS, "original": "None"}       # 軸の目盛りなど狭い所
+CONDITION_TITLES = {**CONDITION_LABELS, "original": "Uncorrected"}      # 図の見出し（UMAP・樹形図の段）
+# 投稿用（英語版）の図（MENINGIOMA_SFT_FIGS=submission）の表示名: 補正なしは本文の "without harmonization" に揃えて
+# "No harmonization"（見出しも目盛りも同じ語）。figs.common が投稿用のときに上の 3 つの代わりに使う。既定の図（fig/）は上のまま
+CONDITION_LABELS_SUBMISSION = {**CONDITION_LABELS, "original": "No harmonization"}
 CONDITION_LABELS_JA = {"original": "なし", "gan": "GAN", "macenko": "色正規化（Macenko）", "combat": "ComBat",
                        "combat_cov": "ComBat（組織型を共変量）",
                        "centroid": "平行移動", "affine_free": "相似変換", "affine_oracle": "相似変換（正しい倍率・参考）",

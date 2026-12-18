@@ -27,24 +27,26 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from figs import V3_LAYOUT, label
-from figs.common import (CONDITION_COLORS, CONDITION_LABELS, CONDITION_LABELS_SHORT, FONT, config, fsize, out_root, panel,
-                         save, src_markers, tick_labelsize)
+from figs import SUBMISSION, V3_LAYOUT, label
+from figs.common import (CONDITION_COLORS, CONDITION_LABELS_SHORT, CONDITION_TITLES, FONT, config, fsize, out_root, panel,
+                         save, src_markers, tick_labelsize, wording)
 from utils.display import CONDITIONS_FIG3, SITE_LABELS, ordered_subtypes, shorten, subtype_color_map
 
 NAME = "umap_harmonization"
 VARIANTS = CONDITIONS_FIG3
-TITLES = {**CONDITION_LABELS, "original": "Uncorrected"}
-TIERS = [("none", [0]), ("image", [1, 2]), ("embedding", [3, 4])]   # VARIANTS の添字
+TITLES = CONDITION_TITLES
+# x 軸の下の括り（VARIANTS の添字）。投稿用（英語版、2026-12-18）は補正なしの目盛りが "No harmonization" なので、none の括りは置かない
+TIERS = [("image", [1, 2]), ("embedding", [3, 4])] if SUBMISSION else [("none", [0]), ("image", [1, 2]), ("embedding", [3, 4])]
 NULL_KIND = "within_subtype"  # chance level の基準（サブタイプ内で施設ラベルを並べ替え）
 NULL_STATE = "original"       # chance level は補正なし条件の帰無平均（本文・Table S3・Fig S4 と同じ基準。条件平均は使わない）
 # paper1/v3（2026-12-04、Supplementary の整理）: 補正なし・ComBat・平行移動の UMAP は本文の図（subtype_dendrograms の a–c）にあるので、
 # ここの UMAP は画像に掛ける補正の 2 枚（Macenko 法、GAN）だけにする。隣り合う組は本文・表と同じ髄膜腫の 12 群で数える
 # （robustness_checks の dendrogram_sensitivity.csv の全群の行。method_compare の値は SFT を含む 13 群）。ほかの版の出力は変えない。
 V3 = V3_LAYOUT
-# 目盛り・条件名・括りの文字（投稿用（英語版）は仕上がりの幅 178 mm で 6 pt 以上に）。棒の上の値（FONT − 3）は大きくすると隣の棒の値と
-# 触れる（d の 10.29 と 10.53 など）ので既定のまま（仕上がりで約 5.4 pt。直すには棒の幅か値の置き方の組み替えが要る）
+# 目盛り・条件名・括り・棒の上の値の文字（投稿用（英語版）は仕上がりの幅 178 mm で 6 pt 以上に）。値を大きくしても隣の棒の値と
+# 触れない（d の 10.29 と 10.53 など）よう、投稿用は棒グラフの間（BAR_WSPACE）を詰めて棒の間隔を広げる
 SMALL = fsize(FONT - 3, 5.6)
+BAR_WSPACE = fsize(0.55, 0.4)
 UMAP_VARIANTS = ["macenko", "gan"] if V3 else list(VARIANTS)
 
 
@@ -77,16 +79,21 @@ def _bar(ax: plt.Axes, s: pd.DataFrame, key: str, title: str, fmt: str, ref: flo
     if zero_line:
         ax.axhline(0, color="#999999", lw=0.6)
     span = (hi - lo) or 1.0
+    texts = []
     for xi, v in zip(x, vals):
         up = v >= base
-        ax.text(xi, v + (0.03 * span if up else -0.03 * span), fmt.format(v), ha="center",
-                va="bottom" if up else "top", fontsize=FONT - 3)
+        texts.append(ax.text(xi, v + (0.03 * span if up else -0.03 * span), fmt.format(v), ha="center",
+                             va="bottom" if up else "top", fontsize=SMALL))
     ax.set_ylim(lo - 0.12 * span if lo < base else lo, hi + 0.24 * span)
     ax.set_xlim(-0.6, len(VARIANTS) - 0.4)
+    if SUBMISSION:
+        _unclash(ax, [t for t, v in zip(texts, vals) if v >= base])
     ax.set_xticks(x)
     if xlabels:
-        ax.set_xticklabels([CONDITION_LABELS_SHORT[c] for c in VARIANTS], fontsize=SMALL, rotation=35,
-                           ha="right", rotation_mode="anchor")
+        # 投稿用（英語版）は縦書き（"No harmonization" を 35° で斜めにすると隣の図の括りの文字に掛かる）
+        ax.set_xticklabels([CONDITION_LABELS_SHORT[c] for c in VARIANTS], fontsize=SMALL,
+                           **(dict(rotation=90, ha="center", va="top") if SUBMISSION else
+                              dict(rotation=35, ha="right", rotation_mode="anchor")))
     else:
         ax.set_xticklabels([])
     ax.set_title(title + (f" {arrow}" if arrow else "") + sub, fontsize=FONT - 1)
@@ -94,8 +101,35 @@ def _bar(ax: plt.Axes, s: pd.DataFrame, key: str, title: str, fmt: str, ref: flo
     ax.spines[["top", "right"]].set_visible(False)
 
 
+def _unclash(ax: plt.Axes, texts: list) -> None:
+    """投稿用（英語版）: 隣り合う棒の上の値（左から順）が触れるとき、2 つを左右に半分ずつ離す（値を大きくしたので、高さの近い隣どうし、
+    d の 10.29 と 10.53 などが触れる。上下にずらすと基準の破線に掛かる）。軸の範囲と位置が決まってから呼ぶ。"""
+    r = ax.figure.canvas.get_renderer()
+    pad = ax.figure.dpi / 72   # 1 pt
+    to_data = ax.transData.inverted()
+    for _ in range(len(texts)):
+        moved = False
+        for a, b in zip(texts, texts[1:]):
+            ea, eb = a.get_window_extent(r), b.get_window_extent(r)
+            if ea.x1 + pad <= eb.x0 or ea.y1 + pad <= eb.y0 or eb.y1 + pad <= ea.y0:
+                continue
+            half = (ea.x1 + pad - eb.x0) / 2
+            for t, sign in ((a, -1), (b, 1)):
+                xd, yd = ax.transData.transform(t.get_position())
+                t.set_x(to_data.transform((xd + sign * half, yd))[0])
+            moved = True
+        if not moved:
+            return
+
+
 def _tiers(ax: plt.Axes, y: float = -0.42) -> None:
-    """x 軸の下に none / image / embedding の括りを描く。"""
+    """x 軸の下に none / image / embedding の括りを描く。投稿用（英語版）は縦書きの条件名のすぐ下に（括る条件名の下端から 2 pt）。"""
+    if SUBMISSION:
+        ax.figure.canvas.draw()
+        r = ax.figure.canvas.get_renderer()
+        labels = ax.get_xticklabels()
+        y_disp = min(labels[i].get_window_extent(r).y0 for _, idx in TIERS for i in idx) - 2 * ax.figure.dpi / 72
+        y = ax.transAxes.inverted().transform((0, y_disp))[1]
     for name, idx in TIERS:
         x0, x1 = idx[0] - 0.35, idx[-1] + 0.35
         ax.plot([x0, x1], [y, y], color="#333333", lw=0.7, transform=ax.get_xaxis_transform(), clip_on=False)
@@ -152,25 +186,26 @@ def build(cfg: dict) -> plt.Figure:
     ax_leg.legend(handles=handles, loc="center", ncol=10, frameon=False, handlelength=1.0,
                   handleheight=0.9, columnspacing=0.9, handletextpad=0.4, borderaxespad=0, fontsize=FONT - 1)
 
-    # f: 施設差をどれだけ落としたか
-    row_f = gs[2].subgridspec(1, 4, wspace=0.55)
+    # f: 施設差をどれだけ落としたか。投稿用（英語版、2026-12-18）は本文の語（cohort、distance）に揃える
+    site = wording("site", "cohort")
+    row_f = gs[2].subgridspec(1, 4, wspace=BAR_WSPACE)
     axf = [fig.add_subplot(row_f[0, i]) for i in range(4)]
-    _bar(axf[0], s, "site_shift_norm", "Distance between\nsite means", "{:.2f}", arrow="↓", xlabels=False)
-    _bar(axf[1], s, "asw_batch", "ASW (site)", "{:.3f}", ref=float(null["asw_batch"]), ref_label="chance", arrow="↓",
+    _bar(axf[0], s, "site_shift_norm", f"Distance between\n{site} means", "{:.2f}", arrow="↓", xlabels=False)
+    _bar(axf[1], s, "asw_batch", f"ASW ({site})", "{:.3f}", ref=float(null["asw_batch"]), ref_label="chance", arrow="↓",
          xlabels=False)
-    _bar(axf[2], s, "ilisi", "iLISI (site)", "{:.2f}", ref=float(null["ilisi"]), ref_label="chance", arrow="↑",
+    _bar(axf[2], s, "ilisi", f"iLISI ({site})", "{:.2f}", ref=float(null["ilisi"]), ref_label="chance", arrow="↑",
          xlabels=False)
     _bar(axf[3], s, "adjacent_pairs", f"Adjacent same-subtype\npairs (/{n_adj})", "{:.0f}", arrow="↑", xlabels=False)
     panel(axf[0], next(letters) if V3 else "f", x=-0.42, y=1.22)
 
     # g: 病変の構造を壊していないか（補正しすぎ）
-    row_g = gs[3].subgridspec(1, 4, wspace=0.55)
+    row_g = gs[3].subgridspec(1, 4, wspace=BAR_WSPACE)
     axg = [fig.add_subplot(row_g[0, i]) for i in range(4)]
-    _bar(axg[0], s, f"sft_men_dist_{other}", f"SFT–meningioma dist. ({SITE_LABELS.get(other, other)})", "{:.2f}",
+    _bar(axg[0], s, f"sft_men_dist_{other}", f"SFT–meningioma {wording('dist.', 'distance')} ({SITE_LABELS.get(other, other)})", "{:.2f}",
          ref=d_ref, ref_label=f"{ref.upper()} value", ymin=8.0)
     _bar(axg[1], s, "asw_bio", "ASW (subtype)", "{:+.3f}", zero_line=True, arrow="↑")
     _bar(axg[2], s, "clisi", "cLISI (subtype)", "{:.2f}", arrow="↓")
-    _bar(axg[3], s, "subtype_dist_mismatch", "Site mismatch of\nsubtype distances (%)", "{:.1f}", scale=100,
+    _bar(axg[3], s, "subtype_dist_mismatch", f"{wording('Site', 'Cohort')} mismatch of\nsubtype distances (%)", "{:.1f}", scale=100,
          arrow="↓")
     panel(axg[0], next(letters) if V3 else "g", x=-0.42, y=1.22)
     for ax in axg:

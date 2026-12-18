@@ -21,11 +21,13 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from matplotlib import pyplot as plt
+from matplotlib.colors import to_hex, to_rgb
 from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 
-from figs import MAIN, SUPP, V4_LAYOUT, label
-from figs.common import FONT, SITE_DISPLAY, config, fsize, out_root, panel, panel_case, save, src_markers, tick_labelsize
+from figs import MAIN, SUBMISSION, SUPP, V4_LAYOUT, label
+from figs.common import (CONDITION_TITLES, FONT, SITE_DISPLAY, config, fsize, out_root, panel, panel_case, save, src_markers,
+                         tick_labelsize, wording)
 from figs.misassigned_cases import rows as misassigned_rows
 from figs.pathology_checks import BG_COLOR, GROUPS, OTHER_COLOR, SUBTYPES
 from utils.display import shorten, subtype_color_map
@@ -49,13 +51,37 @@ LABELS_B = {"SFT_STAT6pos": "SFT", "SFT_untested": "SFT\nSTAT6 not\nrecorded",
 # 施行して核陰性 / 施行していない、と書く（v3 以前の図は変えない）
 MEN_TESTED_TITLE = "Meningioma with STAT6 recorded"
 if V4_LAYOUT:
-    LABELS_B = {**LABELS_B, "Men_STAT6tested": "Meningioma\nSTAT6\nnegative", "Men_untested": "Meningioma\nSTAT6 not\nperformed"}
-    MEN_TESTED_TITLE = "STAT6-negative meningioma"
-# 目盛りと b の印の記号の文字（投稿用（英語版）は仕上がりの幅 178 mm で 6 pt 以上に）。箱ひげの群の名前（FONT − 2.5）は大きくすると
-# c の "Anaplastic meningioma" と "Other meningiomas" が重なるので既定のまま（仕上がりで約 5.2 pt。直すには c の幅か改行の組み替えが要る）
+    # 投稿用（英語版、2026-12-18）: 本文の "STAT6 nuclear-negative meningioma(s)" に揃える
+    LABELS_B = {**LABELS_B, "Men_STAT6tested": wording("Meningioma\nSTAT6\nnegative", "STAT6\nnuclear-negative\nmeningioma"),
+                "Men_untested": "Meningioma\nSTAT6 not\nperformed"}
+    MEN_TESTED_TITLE = wording("STAT6-negative meningioma", "STAT6 nuclear-negative meningiomas")
+# 目盛り、箱ひげの群の名前、b の印の記号の文字（投稿用（英語版）は仕上がりの幅 178 mm で 6 pt 以上に）。群の名前を大きくしても
+# c の "Anaplastic meningioma" と "Other meningiomas"、b の "nuclear-negative" と "STAT6 not" が触れないよう、投稿用は a を狭めて
+# b と c を広げる（WIDTHS、WSPACE）。凡例は右へはみ出すと仕上がりの縮小が強くなるので、投稿用は a の色の凡例の見出しを 2 行にし、
+# 右の凡例を左へ寄せる（LEGEND2_X）
 TICK_FS = fsize(FONT - 2, 6.5)
+GROUP_FS = fsize(FONT - 2.5, 6.4)
+WIDTHS = ([0.85, 2.05], [1.03, 1.0]) if SUBMISSION else ([1.0, 1.9], [1.3, 1.0])   # (a : b と c), (b : c)
+WSPACE = 0.17 if SUBMISSION else 0.2
+LEGEND2_X = 0.42 if SUBMISSION else 0.52
+# paper1/v4（2026-12-18）: 点は半透明をやめ、白の上に重ねたときの色で不透明に描く（EPS は透明度を持てず、投稿用の EPS で点が濃くなっていた）。
+# v3 以前の図は変えない
+OPAQUE = V4_LAYOUT
+ALPHA_MANY, ALPHA = 0.3, 0.85    # 点の透明度（STRIP_MANY を超える群 / ほか）
+# OPAQUE で STRIP_MANY を超える群は、半透明の点が重なって濃く見えていた分を見込み、白の上にこの透明度で重ねた色にする
+# （2026-12-18、日本語版の PNG の点の領域の平均の濃さが前と揃う値）
+ALPHA_MANY_OPAQUE = 0.44
 # c の群（表示名）
 GROUPS_C = ["SFT", "Anaplastic\nmeningioma", "Other\nmeningiomas"]
+
+
+def _fill(color: str, alpha: float) -> tuple[str, float | None]:
+    """点の色と透明度。OPAQUE では、白の上に alpha で重ねたときの色を不透明で（透明度は None）。"""
+    if not OPAQUE:
+        return color, alpha
+    if alpha == ALPHA_MANY:
+        alpha = ALPHA_MANY_OPAQUE
+    return to_hex([1 - alpha * (1 - v) for v in to_rgb(color)]), None
 
 
 def _umap(ax: plt.Axes, c: pd.DataFrame, site: str, ref: str, src_mkr: dict, sub_color: dict) -> None:
@@ -63,7 +89,8 @@ def _umap(ax: plt.Axes, c: pd.DataFrame, site: str, ref: str, src_mkr: dict, sub
         m = c["source"] == src
         ax.scatter(c.loc[m, "umap1"], c.loc[m, "umap2"], marker=mkr, s=7, c=BG_COLOR, linewidths=0, zorder=1)
     sft_ref = c[(c["source"] == ref) & c["subtype"].str.contains("sft", case=False)]
-    ax.scatter(sft_ref["umap1"], sft_ref["umap2"], marker=src_mkr[ref], s=22, c="black", linewidths=0, alpha=0.85, zorder=2)
+    fc, alpha = _fill("black", ALPHA)
+    ax.scatter(sft_ref["umap1"], sft_ref["umap2"], marker=src_mkr[ref], s=22, c=fc, linewidths=0, alpha=alpha, zorder=2)
     mkr = src_mkr[site]
     men = c[(c["source"] == site) & (c["group_text"] == "Men_STAT6tested")]
     ax.scatter(men["umap1"], men["umap2"], marker=mkr, s=24, c=[sub_color.get(s, OTHER_COLOR) for s in men["subtype"]],
@@ -95,10 +122,11 @@ def _boxes(ax: plt.Axes, data: list[np.ndarray], labels: list[str], colors: list
         few = len(d) < MIN_BOX
         xs = x + rng.uniform(-0.17, 0.17, len(d))   # 乱数は全点ぶん引く（隠す点があっても、ほかの点の位置を変えない）
         show = np.ones(len(d), bool) if hide is None or hide[i] is None else ~hide[i]
-        ax.scatter(xs[show], d[show], s=3 if many else (14 if few else 8), color=col,
-                   alpha=0.3 if many else 0.85, lw=0, zorder=3 if few else 1)
+        fc, alpha = _fill(col, ALPHA_MANY if many else ALPHA)
+        ax.scatter(xs[show], d[show], s=3 if many else (14 if few else 8), color=fc,
+                   alpha=alpha, lw=0, zorder=3 if few else 1)
     ax.set_xticks(pos)
-    ax.set_xticklabels([f"{lab}\n(n = {len(d)})" for lab, d in zip(labels, data)], fontsize=FONT - 2.5)
+    ax.set_xticklabels([f"{lab}\n(n = {len(d)})" for lab, d in zip(labels, data)], fontsize=GROUP_FS)
     ax.set_xlim(-0.6, len(data) - 0.4)
     tick_labelsize(ax, "y", FONT - 2, TICK_FS)
     ax.spines[["top", "right"]].set_visible(False)
@@ -169,11 +197,11 @@ def build(cfg: dict) -> plt.Figure:
     inhouse, ebrains = _inhouse(cfg), _ebrains(cfg)
 
     fig = plt.figure(figsize=(7.2, 4.3))
-    gs = GridSpec(2, 2, figure=fig, height_ratios=[3.3, 0.8], width_ratios=[1.0, 1.9], hspace=0.3, wspace=0.2)
-    right = gs[0, 1].subgridspec(1, 2, width_ratios=[1.3, 1.0], wspace=0.08)
+    gs = GridSpec(2, 2, figure=fig, height_ratios=[3.3, 0.8], width_ratios=WIDTHS[0], hspace=0.3, wspace=WSPACE)
+    right = gs[0, 1].subgridspec(1, 2, width_ratios=WIDTHS[1], wspace=0.08)
     ax_a = fig.add_subplot(gs[0, 0])
     _umap(ax_a, coords, site, ref, src_mkr, sub_color)
-    ax_a.set_title("All slides, uncorrected", fontsize=FONT)
+    ax_a.set_title(f"All slides, {CONDITION_TITLES['original'].lower()}", fontsize=FONT)
     panel(ax_a, "a", x=-0.03)
 
     ax_b = fig.add_subplot(right[0, 0])
@@ -205,7 +233,7 @@ def build(cfg: dict) -> plt.Figure:
 
     # 凡例（a の記号と色、b の印）
     ax_l = fig.add_subplot(gs[1, :]); ax_l.axis("off")
-    ax_b.set_xticklabels([f"{LABELS_B[g]}\n(n = {len(d)})" for (g, _), d in zip(groups, data_b)], fontsize=FONT - 2.5)
+    ax_b.set_xticklabels([f"{LABELS_B[g]}\n(n = {len(d)})" for (g, _), d in zip(groups, data_b)], fontsize=GROUP_FS)
     men = status[status["group_text"] == "Men_STAT6tested"]
     n_sub = men["subtype"].value_counts()
     n_other = int(len(men) - sum(n_sub.get(s, 0) for s in SUBTYPES))
@@ -214,7 +242,7 @@ def build(cfg: dict) -> plt.Figure:
                  label=f"{shorten(s, cfg)} ({int(n_sub.get(s, 0))})") for s in SUBTYPES]
     h1 += [Line2D([0], [0], marker=mkr, mfc=OTHER_COLOR, mec="black", mew=0.4, ls="none", markersize=5, label=f"Other ({n_other})")]
     leg1 = ax_l.legend(handles=h1, loc="upper left", bbox_to_anchor=(0.0, 1.0), ncol=3, frameon=False,
-                       title=f"{MEN_TESTED_TITLE} ({SITE_DISPLAY.get(site, site)}, n = {len(men)}), by subtype",
+                       title=f"{MEN_TESTED_TITLE}{wording(' ', chr(10))}({SITE_DISPLAY.get(site, site)}, n = {len(men)}), by subtype",
                        title_fontsize=FONT - 1, handlelength=1.0, columnspacing=1.0, handletextpad=0.4, borderaxespad=0, fontsize=FONT - 1)
     leg1._legend_box.align = "left"
     ax_l.add_artist(leg1)
@@ -228,7 +256,7 @@ def build(cfg: dict) -> plt.Figure:
     if marked:
         h2.append(Line2D([0], [0], marker="o", mfc="none", mec="black", mew=0.9, ls="none", markersize=5,
                          label=f"Slides shown in Supplementary {marked}" if marked.startswith("Fig S") else f"Slides shown in {marked}"))
-    leg2 = ax_l.legend(handles=h2, loc="upper left", bbox_to_anchor=(0.52, 1.0), ncol=2, frameon=False, title="SFT and other slides",
+    leg2 = ax_l.legend(handles=h2, loc="upper left", bbox_to_anchor=(LEGEND2_X, 1.0), ncol=2, frameon=False, title="SFT and other slides",
                        title_fontsize=FONT - 1, handlelength=1.0, columnspacing=1.0, handletextpad=0.4, borderaxespad=0, fontsize=FONT - 1)
     leg2._legend_box.align = "left"
     fig.subplots_adjust(left=0.035, right=0.995, top=0.92, bottom=0.0)

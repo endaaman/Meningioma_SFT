@@ -27,11 +27,11 @@ import pandas as pd
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 
-from figs.common import CONDITION_LABELS, FONT, SITE_DISPLAY, out_root, panel, src_markers
+from figs.common import CONDITION_TITLES, FONT, SITE_DISPLAY, out_root, panel, src_markers
 from utils.display import subtype_color_map
 
 VARIANTS = ["original", "centroid"]
-TITLES = {**CONDITION_LABELS, "original": "Uncorrected"}   # Fig 3 と同じ表記
+TITLES = CONDITION_TITLES   # Fig 3 と同じ表記
 FIBROUS = "Fibrous meningioma"
 # 薄い色を付ける組織型（Fig 3 の色 × HIGHLIGHT_ALPHA）。Fibrous = ②③ の最近傍、Atypical = ② の診断名、Anaplastic = ① の最近傍
 HIGHLIGHT = [FIBROUS, "Atypical meningioma", "Anaplastic meningioma"]
