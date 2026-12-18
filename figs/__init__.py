@@ -238,7 +238,7 @@ P1_V4_MAIN = [
     # 並びは本文で最初に引く順。2026-12-05（ken「画像がサプリで？ちょっと見えればいいかな」）: SFT 側に割り当てられた院内の髄膜腫 2 枚の
     # HE を本文に小さく出す（sft_side_histology。Supplementary の misassigned_cases の a・b の左 3 パッチと同じ材料）。本文の図表は 6 点。
     "tissue",                       # Fig 1 組織パッチと色の定量
-    "sft_separation",               # Fig 2 SFT と髄膜腫の分離と STAT6 の記載（b の白抜きの丸の記号は 3a・3b）
+    "sft_separation",               # Fig 2 SFT と髄膜腫の分離と STAT6（a UMAP、b 院内・c EBRAINS を SFT / Anaplastic / ほかの 3 群、d 院内の髄膜腫を STAT6 で。b の白抜きの丸の記号は 3a・3b）
     "sft_side_histology",           # Fig 3 SFT 側に割り当てられた院内の髄膜腫 2 枚の組織像（弱拡大 ＋ パッチ 3 枚）
     "subtype_dendrograms",          # Fig 4 サブタイプの構造（UMAP 3 枚 ＋ 樹形図 3 段: 補正なし / 平行移動 / ComBat。v3 では Fig 3）
 ]
