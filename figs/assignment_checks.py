@@ -194,12 +194,12 @@ def main_v3(cfg: dict) -> None:
     table = pd.DataFrame(rec, columns=cols)
     if V4_LAYOUT:
         # paper1/v4（2026-12-05、ken「サプリのtableも多すぎる」）: 本文が引く行と列だけにする。
-        #   行: 施設差の補正 4 条件、k 近傍法（k = 5）、パッチ埋め込みの単純平均、撮像の倍率（院内を判定する向きだけ）、各患者の最初の標本 1 枚、
+        #   行: 施設差の補正 4 条件、k 近傍法（k = 5）、パッチ埋め込みの単純平均、各患者の最初の標本 1 枚、
         #       除外した 1 患者（その 3 枚を判定に加える向きだけ）。
-        #   外した行: k = 1・15、髄膜腫の平均をサブタイプで等しい重みにした場合、患者の数（本文に数がある）、院内の平均を倍率別に作った場合、
+        #   外した行: k = 1・15、髄膜腫の平均をサブタイプで等しい重みにした場合、患者の数（本文に数がある）、撮像の倍率（パッチは両コホートとも対物 20 倍相当で切り出す。ken 2026-12-18）、
         #       除外した 1 患者を EBRAINS の平均に含めた場合。列は ROC AUC と SFT / 髄膜腫（分母は感度・特異度の分母で読める）を外した。
         keep = ((table["確認"] == "施設差の補正（最近傍重心法）") | ((table["確認"] == "k 近傍法") & (table["設定"] == "k = 5"))
-                | (table["確認"] == "集約の方法") | ((table["確認"] == "撮像の倍率") & (table[HEAD_MAIN] == d1))
+                | (table["確認"] == "集約の方法")
                 | ((table["確認"] == "患者を単位にした確認") & table["設定"].str.startswith("各患者の最初の標本 1 枚"))
                 | ((table["確認"] == "除外した 1 患者") & (table[HEAD_MAIN] == d2)))
         cols = [HEAD_MAIN, "確認", "設定", "感度", "特異度", "Balanced accuracy", last]
@@ -208,7 +208,7 @@ def main_v3(cfg: dict) -> None:
         table["設定"] = table["設定"].replace({"パッチ埋め込みの単純平均をスライド埋め込みに用いる（最近傍重心法）": "TITAN の代わりにスライド埋め込みに用いる",
                                               "各患者の最初の標本 1 枚（基準側の平均も各患者 1 枚）": "基準側の平均も各患者 1 枚",
                                               "除外した 1 患者の 3 枚（SFT 2 枚、Atypical meningioma 1 枚）も判定する": "3 枚（SFT 2 枚、Atypical meningioma 1 枚）も判定する"})
-        assert len(table) == 17, len(table)
+        assert len(table) == 15, len(table)
     table.to_csv(table_path(cfg, NAME, ".csv"), index=False)
     lines = ["| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
     prev = [None, None]
