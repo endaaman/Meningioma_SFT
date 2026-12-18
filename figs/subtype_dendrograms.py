@@ -29,7 +29,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 
 import dendrogram
-from figs import SUBMISSION, label, stem
+from figs import SUBMISSION, V4_LAYOUT, label, stem
 from figs.common import CONDITION_TITLES, config, fig_dir, fsize, out_root, panel_case, save, src_markers, tick_labelsize
 from figs.subtype_structure import (AX_B, AX_L, AX_R, DPI, FRAME_PAD, MARKER_SIZE, ROW_H, ROW_W, TREE_SCALE, _row_geometry,
                                     check_frames, load, marker_specs, save_tree_figure)
@@ -47,6 +47,7 @@ LEGEND_H3 = 2.0       # in。凡例（UMAP の全サブタイプが入るので 
 TREE_TICK_FS = fsize(FS - 6, 18.5)
 UMAP_LABEL_FS = fsize(FS - 4, 18.5)
 LEGEND_FS = fsize(18, 18.5)
+TREE_YLABEL = "Ward merge height"   # paper1/v4 の樹形図の縦軸（日本語版の図も図の中の語は英語）
 
 
 def _umap(ax: plt.Axes, coords: pd.DataFrame, sub_map: dict, src_mkr: dict) -> None:
@@ -98,7 +99,12 @@ def build(cfg: dict) -> plt.Figure:
                                             frame_pad=FRAME_PAD, band_frac=band_frac, bottom_frac=bottom_frac)
         tick_labelsize(ax, "y", FS - 6, TREE_TICK_FS)   # 既定は draw_dendrogram の既定（16）と同じ
         check_frames(ax)
-        ax.set_ylabel("Merge height\n(normalized distance)", fontsize=TREE_TICK_FS, labelpad=10)
+        if V4_LAYOUT:
+            # 縦軸は Ward 法の結合の高さ（最大値で割った距離から作るが、結合の高さは 1 を超える）。目盛りは 0 から（0 より下は葉の印の帯）
+            ax.set_yticks([t for t in ax.get_yticks() if 0 <= t <= ax.get_ylim()[1]])
+            ax.set_ylabel(TREE_YLABEL, fontsize=TREE_TICK_FS, labelpad=10)
+        else:
+            ax.set_ylabel("Merge height\n(normalized distance)", fontsize=TREE_TICK_FS, labelpad=10)
         n_men, k_men = int(sens.loc[v, "n_meningioma_groups"]), int(sens.loc[v, "adjacent_pairs_meningioma"])
         assert npairs == int(sens.loc[v, "adjacent_pairs"]) and npairs - k_men in (0, 1), (v, npairs, k_men)
         ax.set_title(f"{TITLES[v]}   meningioma subtypes adjacent across cohorts: {k_men}/{n_men}", fontsize=FS, loc="left", pad=8)

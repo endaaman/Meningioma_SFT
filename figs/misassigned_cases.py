@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.gridspec import GridSpec
+from matplotlib.transforms import Bbox
 from PIL import Image
 
 from figs import V4_LAYOUT, label
@@ -41,6 +42,11 @@ THUMB_BAR_MM = 2      # 弱拡大のスケールバー
 PATCH_BAR_UM = 100    # 強拡大のスケールバー
 MARGIN_PATCHES = 1.0  # 弱拡大を切り出すときの余白（パッチの辺の長さを 1 として）
 BAR_FS = fsize(FONT - 2, 6.5)   # スケールバーの文字（投稿用（英語版）は仕上がりの幅 178 mm で 6 pt 以上に）
+# 弱拡大のスケールバー（バーと字）を置く候補。好む順に、下の縁の左から右、上の縁の左から右。数は弱拡大の幅に対する、バーの左端の位置
+# （"right" は右の縁に揃える）。paper1/v4 は、パッチの枠と番号に重ならず、組織（白でない画素）が BAR_MAX_TISSUE 以下の最初の候補に置く
+# （無ければ、枠と番号に重ならない候補のうち組織の最も少ないところ）。v3 以前は先頭の候補に置く
+BAR_SPOTS = [(edge, f) for edge in ("bottom", "top") for f in (0.04, 0.25, 0.5, 0.75, "right")]
+BAR_MAX_TISSUE = 0.02
 
 
 def _title(r: pd.Series, recorded: bool = True) -> str:
@@ -75,10 +81,62 @@ def _grade_not_recorded(cfg: dict, cases: pd.DataFrame, keys: list[tuple]) -> se
     return set()
 
 
-def _bar(ax: plt.Axes, x0: float, y0: float, length: float, text: str, dy: float, color: str) -> None:
-    ax.plot([x0, x0 + length], [y0, y0], color=color, lw=2.2, solid_capstyle="butt")
-    ax.text(x0 + length / 2, y0 - dy, text, color=color, ha="center", va="bottom", fontsize=BAR_FS, fontweight="bold",
-            bbox=dict(boxstyle="round,pad=0.08", fc="white", ec="none", alpha=0.7) if color == "black" else None)
+def _bar(ax: plt.Axes, x0: float, y0: float, length: float, text: str, dy: float, color: str) -> tuple:
+    line, = ax.plot([x0, x0 + length], [y0, y0], color=color, lw=2.2, solid_capstyle="butt")
+    t = ax.text(x0 + length / 2, y0 - dy, text, color=color, ha="center", va="bottom", fontsize=BAR_FS, fontweight="bold",
+                bbox=dict(boxstyle="round,pad=0.08", fc="white", ec="none", alpha=0.7) if color == "black" else None)
+    return line, t
+
+
+def _place_thumb_bar(ax: plt.Axes, line, text, length: float, dy: float, box: tuple[float, float, float, float],
+                     tissue: np.ndarray, avoid: list) -> None:
+    """弱拡大のスケールバーを BAR_SPOTS の候補から選んだ位置へ動かす（説明は BAR_SPOTS）。box = 弱拡大の範囲 (x0, x1, y0, y1)、
+    tissue = 白でない画素の真偽（サムネイルの画素 = データの座標）、avoid = 重ねない artist（パッチの枠と番号）。"""
+    x0, x1, y0, y1 = box
+    w, h = x1 - x0, y1 - y0
+    ax.apply_aspect()
+    r = ax.figure.canvas.get_renderer()
+    pad = ax.figure.dpi / 72   # 1 pt
+    keep = [a.get_window_extent(r).padded(pad) for a in avoid]
+    inside = ax.get_window_extent(r)
+    to_data = ax.transData.inverted()
+
+    def move(x, y):
+        line.set_data([x, x + length], [y, y])
+        text.set_position((x + length / 2, y - dy))
+
+    def footprint():
+        return Bbox.union([line.get_window_extent(r), text.get_window_extent(r)]).padded(pad)
+
+    by_bottom = y1 - h * 0.06
+    move(x0 + w * 0.04, by_bottom)
+    _, ty = to_data.transform([0, footprint().y1])
+    rise = by_bottom - ty   # バーから字の上の端までの高さ（データの単位）
+    per_px = to_data.transform([1, 0])[0] - to_data.transform([0, 0])[0]   # 横の 1 画素（表示）のデータの単位
+    scored = []
+    for edge, f in BAR_SPOTS:
+        bx = x1 - w * 0.04 - length if f == "right" else x0 + w * f
+        y = by_bottom if edge == "bottom" else y0 + h * 0.04 + rise
+        move(bx, y)
+        bb = footprint()
+        # 字はバーより幅が広いことがあるので、枠の左右からはみ出す分だけ内側へずらす
+        shift = max(0.0, inside.x0 + pad - bb.x0) - max(0.0, bb.x1 - (inside.x1 - pad))
+        if shift:
+            bx += shift * per_px
+            move(bx, y)
+            bb = footprint()
+        if not (inside.x0 <= bb.x0 and bb.x1 <= inside.x1 and inside.y0 <= bb.y0 and bb.y1 <= inside.y1):
+            continue
+        (dx0, dy0), (dx1, dy1) = to_data.transform([[bb.x0, bb.y0], [bb.x1, bb.y1]])
+        c0, c1 = sorted((int(max(0, min(dx0, dx1))), int(min(tissue.shape[1], max(dx0, dx1)))))
+        r0, r1 = sorted((int(max(0, min(dy0, dy1))), int(min(tissue.shape[0], max(dy0, dy1)))))
+        frac = float(tissue[r0:r1, c0:c1].mean()) if r1 > r0 and c1 > c0 else 1.0
+        clash = any(bb.overlaps(k) for k in keep)
+        if not clash and frac <= BAR_MAX_TISSUE:
+            return
+        scored.append((clash, frac, bx, y))
+    clash, frac, bx, y = min(scored, key=lambda s: (s[0], s[1]))
+    move(bx, y)
 
 
 def load(cfg: dict) -> tuple:
@@ -130,14 +188,17 @@ def draw(cfg: dict, name: str, row_keys: list[tuple[str, int]] | None = None, pi
         for s in ax.spines.values():
             s.set_linewidth(0.4)
         side = ps * r.thumb_scale
+        marks = []
         for k, p in enumerate(picks, 1):
             px, py = p.x * r.thumb_scale, p.y * r.thumb_scale
-            ax.add_patch(plt.Rectangle((px - side, py - side), side * 3, side * 3, fill=False, ec="black", lw=0.9))
-            ax.annotate(str(k), (px + side / 2, py - side), xytext=(0, 1.5), textcoords="offset points", ha="center", va="bottom",
-                        fontsize=FONT - 1, fontweight="bold", color="black",
-                        bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none", alpha=0.75))
+            marks.append(ax.add_patch(plt.Rectangle((px - side, py - side), side * 3, side * 3, fill=False, ec="black", lw=0.9)))
+            marks.append(ax.annotate(str(k), (px + side / 2, py - side), xytext=(0, 1.5), textcoords="offset points", ha="center",
+                                     va="bottom", fontsize=FONT - 1, fontweight="bold", color="black",
+                                     bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none", alpha=0.75)))
         bar = THUMB_BAR_MM * 1000 / r.wsi_mpp * r.thumb_scale
-        _bar(ax, x0 + (x1 - x0) * 0.04, y1 - (y1 - y0) * 0.06, bar, f"{THUMB_BAR_MM} mm", (y1 - y0) * 0.02, "black")
+        line, text = _bar(ax, x0 + (x1 - x0) * 0.04, y1 - (y1 - y0) * 0.06, bar, f"{THUMB_BAR_MM} mm", (y1 - y0) * 0.02, "black")
+        if V4_LAYOUT:
+            _place_thumb_bar(ax, line, text, bar, (y1 - y0) * 0.02, (x0, x1, y0, y1), nonwhite, marks)
         # 行の見出し（パネル記号 ＋ 事実だけ）
         pos = ax.get_subplotspec().get_position(fig)
         fig.text(0.0, pos.y1 + 0.04 / height, panel_case("abcdefgh"[i]), fontsize=FONT + 3, fontweight="bold", va="bottom")

@@ -6,11 +6,14 @@
     行 9:    26 の群（13 群 × 2 施設）のうち、最も近い群が同じサブタイプの別の施設であった数。括弧内は、各コホートの中でスライドの
              サブタイプのラベルを並べ替えたときの平均（偶然の水準）
     列: 5 条件（補正なし、Macenko 法、GAN、ComBat、平行移動）
-paper1/v4（2026-12-05）: 全群の 3 行（隣り合った数、最初に互いと併合された数、最も近い群の数）× 5 条件だけ（V4_LAYOUT。v3 の出力は変えない）。
+paper1/v4: 全群の 3 行（隣り合った数、最初に互いと併合された数、最も近い群の数）× 5 条件だけ（V4_LAYOUT。v3 の出力は変えない）。
+セルは「点推定 [95% 区間]」。区間は患者単位の復元抽出 1,000 回（dendrogram_bootstrap.py の pairs_bootstrap.csv。数え方は同じで、
+点推定がこの表の値と一致することを assert する）。
 外したもの（subtype_structure_checks にあった）: コホートの中のサブタイプ間の距離の相関（Mantel）と、患者を半分に分けた確認
 （本文と Supplementary Results の文にある）。
 
-入力: output_dir/robustness_checks/dendrogram_sensitivity.csv、output_dir/review_noa_checks/nearest_same_subtype.csv
+入力: output_dir/robustness_checks/dendrogram_sensitivity.csv、output_dir/review_noa_checks/nearest_same_subtype.csv、
+      output_dir/dendrogram/pairs_bootstrap.csv（paper1/v4 の区間）
 出力: tables/{table S n}_subtype_correspondence.{csv,md}（番号は figs/__init__.py）
 
 Usage:
@@ -54,8 +57,14 @@ def main() -> None:
         table["数え方"] = ["樹形図で 2 施設が隣り合った数（髄膜腫の 12 群中）", "樹形図で 2 施設が最初に互いと併合された数（髄膜腫の 12 群中）",
                          f"最も近い群が同じサブタイプの別の施設であった数（SFT を含む {n_groups} 群中）"]
         assert list(table["髄膜腫の群の数"]) == [12, 12, "—"], table["髄膜腫の群の数"].tolist()
+        boot = pd.read_csv(root / "dendrogram" / "pairs_bootstrap.csv").set_index("condition")
         for c in conds:
-            table[CONDITION_LABELS_JA[c]] = table[CONDITION_LABELS_JA[c]].str.replace(r"（.*）$", "", regex=True)
+            point = table[CONDITION_LABELS_JA[c]].str.replace(r"（.*）$", "", regex=True)
+            cells = []
+            for p, k in zip(point, ("adjacent_pairs_meningioma", "sister_pairs_meningioma", "nn_any_same_other")):
+                assert int(p) == int(boot.loc[c, f"{k}_point"]), (c, k, p, boot.loc[c, f"{k}_point"])
+                cells.append(f"{p} [{boot.loc[c, f'{k}_q025']:.0f}–{boot.loc[c, f'{k}_q975']:.0f}]")
+            table[CONDITION_LABELS_JA[c]] = cells
         cols = ["数え方"] + [CONDITION_LABELS_JA[c] for c in conds]
         table = table[cols].reset_index(drop=True)
     table.to_csv(table_path(cfg, NAME, ".csv"), index=False)

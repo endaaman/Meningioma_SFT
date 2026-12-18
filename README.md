@@ -60,6 +60,7 @@ sft_distance_bar.py  # SFT と各サブタイプ間の距離棒グラフ
 shift_direction.py   # 群ごとの施設間シフトの向きの一致度（centroid 補正の前提の検証）
 shift_bio_axes.py    # 施設間シフト Δ の生物学的な軸（SFT−髄膜腫 / 組織型の組）に沿った成分 r と共分散を考慮した帰無。Fig 4e の元（out/shift_bio_axes/）
 shift_estimation.py  # 平行移動のシフト推定の実用面: 症例構成の切り分け（組織型を合わせたシフト Δ*）と、新施設から何例あれば推定できるか（部分抽出のシミュレーション）。Fig S4 の元
+shift_composition.py # 組成を揃えた平行移動（paper1/v4 の Supplementary）: 髄膜腫だけの平均の差と、12 サブタイプの差の等しい重みの平均をずれにして、長さ・cos・樹形図の 3 つの数（Table S2 と同じ数え方）・最近傍重心法を今の平行移動と並べる（out/shift_composition/）
 harmonization.py     # 補正の効き具合の指標（ASW・LISI、補正なし / centroid / GAN）
 meanpool.py          # 平均プーリングのスライド埋め込み（TITAN の対照）: build で h5 を作り、analyze で Fig 4・Table S3 と同じ指標を出す。Table S4 の元（幾何の数値は Results 本文）
 paper_color.py       # スライドごとの組織の平均色（CIELAB と Ruifrok–Johnston の H/E、32 パッチ）。Fig 2c の元（{paper.dir}/{version}/color/slide_color.csv。置き場は config の paper.dir）
@@ -156,11 +157,12 @@ uv run python umap_plot.py
 uv run python subtype.py
 uv run python confusion_mtx.py
 uv run python dendrogram.py
-uv run python dendrogram_bootstrap.py   # dendrogram.py と独立。出力は out/dendrogram/pairs_bootstrap.csv
+uv run python dendrogram_bootstrap.py   # dendrogram.py と独立。Table S2 の区間（患者単位の復元抽出 1,000 回、Table S2 と同じ数え方）。出力は out/dendrogram/pairs_bootstrap.csv
 uv run python sft_distance_bar.py
 uv run python shift_direction.py
 uv run python shift_bio_axes.py     # Δ の生物学的な軸に沿った成分（Fig 4e）。出力は out/shift_bio_axes/
 uv run python shift_estimation.py   # 平行移動のシフト推定（症例構成の切り分け・推定に要る例数）。出力は out/shift_estimation/
+uv run python shift_composition.py  # 組成を揃えた平行移動（Supplementary の 1 文）。出力は out/shift_composition/
 uv run python harmonization.py
 uv run python -u meanpool.py all   # 平均プーリングの対照（build は NFS から全パッチ埋め込みを読むので 10〜20 分）
 uv run python stain_response.py    # paper_color.py / macenko.py の slide_color.csv と meanpool.py build の後。TITAN と平均プーリングの両方
