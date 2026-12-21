@@ -14,6 +14,7 @@ Usage:
 """
 from __future__ import annotations
 
+import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -82,9 +83,14 @@ def _grade_not_recorded(cfg: dict, cases: pd.DataFrame, keys: list[tuple]) -> se
 
 
 def _bar(ax: plt.Axes, x0: float, y0: float, length: float, text: str, dy: float, color: str) -> tuple:
-    line, = ax.plot([x0, x0 + length], [y0, y0], color=color, lw=2.2, solid_capstyle="butt")
+    # 白のバー（パッチの上）は淡い間質の上でも読めるよう、暗い縁取りを付ける
+    dark = (0, 0, 0, 0.75)
+    edge = [pe.withStroke(linewidth=2.0, foreground=dark)] if color == "white" else None
+    line_edge = [pe.Stroke(linewidth=3.6, foreground=dark, capstyle="butt"), pe.Normal()] if color == "white" else None
+    line, = ax.plot([x0, x0 + length], [y0, y0], color=color, lw=2.2, solid_capstyle="butt", path_effects=line_edge)
     t = ax.text(x0 + length / 2, y0 - dy, text, color=color, ha="center", va="bottom", fontsize=BAR_FS, fontweight="bold",
-                bbox=dict(boxstyle="round,pad=0.08", fc="white", ec="none", alpha=0.7) if color == "black" else None)
+                bbox=dict(boxstyle="round,pad=0.08", fc="white", ec="none", alpha=0.7) if color == "black" else None,
+                path_effects=edge)
     return line, t
 
 
