@@ -103,7 +103,7 @@ def main() -> None:
     top = (wording("Specimens in the routine departmental brain tumour review\n", "Specimens in the department's regular brain tumor review\n")
            + "diagnosed as meningioma or SFT, Oct 2017–Dec 2024\n" if V4_LAYOUT else
            "All meningioma and SFT specimens diagnosed at the department,\nOct 2017–Dec 2024, with a stored whole-slide image\n")
-    _, b1 = _box(ax, 0.715, y1 - LH / 2, 0.55, spell(top) + "(one HE slide per specimen)\n" + sp(oth, "cohort"), bold_first=False)
+    _, b1 = _box(ax, 0.715, y1 - LH / 2, 0.55, spell(top) + "(one H&E slide per specimen)\n" + sp(oth, "cohort"), bold_first=False)
     b_par = []
     for x, ww, key, name, fill in ((xs, ws, "sft", "SFT", SFT_FILL), (xm, wm, "meningioma", "Meningioma", MEN_FILL)):
         t4, b4 = _box(ax, x, yg, ww, name + "\n" + sp(oth, key).replace(" (", "\n("), fill=fill)
